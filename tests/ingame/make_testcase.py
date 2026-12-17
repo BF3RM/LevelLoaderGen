@@ -104,7 +104,7 @@ def override_expectations(save):
         partition_guid = str(uuid.uuid5(OVERRIDE_PARTITION_NS, object_guid)).upper()
         for chain in (obj.get('overrides') or {}).values():
             for field, value in override_leaves(chain.get('value') if isinstance(chain, dict) else None):
-                if not isinstance(value, (int, float)) or isinstance(value, bool):
+                if not isinstance(value, (int, float)):   # numbers and booleans: what the probe can compare
                     continue
                 for instance in partition.get('$instances') or []:
                     for name, fv in (instance.get('$fields') or {}).items():
@@ -149,9 +149,17 @@ def expectations(save):
     return cats, sorted(shared.items()), override_expectations(save), counts
 
 
+def lua_value(v):
+    if isinstance(v, str):
+        return lua_str(v)
+    if isinstance(v, bool):
+        return 'true' if v else 'false'
+    return repr(v)
+
+
 def write_expect_lua(path, cats, shared, overrides):
     def row(values):
-        return '{' + ','.join(lua_str(v) if isinstance(v, str) else repr(v) for v in values) + '}'
+        return '{' + ','.join(lua_value(v) for v in values) + '}'
 
     def guid(v):
         # the engine's tostring(Guid) is upper case; the probe compares strings
@@ -182,6 +190,10 @@ def write_expect_lua(path, cats, shared, overrides):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--save', action='append', required=True, help='a MapEditor save (repeatable)')
+    ap.add_argument('--terrain-heights', metavar='EXPECT', help="mapeditor_check.py's project.expect.json: check the "
+                    'ground height at the points it measured instead of a raise per dab')
+    ap.add_argument('--mode', help='the gamemode the server runs, when the level loader maps the saves onto it '
+                    '(gamemode_map.json, e.g. AdvanceAndSecureStd under RealityMod)')
     ap.add_argument('--terrain', action='append', default=[], help='map name to add synthetic terrain strokes to')
     ap.add_argument('--out', required=True)
     args = ap.parse_args()
@@ -201,7 +213,7 @@ def main():
         with open(save_path, encoding='utf-8') as f:
             save = json.load(f)
         header = save['header']
-        key = '%s_%s' % (header['mapName'], header['gameModeName'])
+        key = '%s_%s' % (header['mapName'], args.mode or header['gameModeName'])
         data = save.get('data') or []
         if header['mapName'] in args.terrain:
             add_terrain(save, terrain_sites(data, save_model.index_save(data)))
@@ -212,8 +224,14 @@ def main():
         write_expect_lua(os.path.join(mod_dir, 'ext', 'Server', 'Expect', key + '.lua'), cats, shared, overrides)
 
         sites = [d for s in save.get('terrainEdits') or [] for d in decode_dabs(s['dabs'])]
+        if args.terrain_heights:
+            # the points the editor measured (mapeditor_check.py's project.expect.json): the height the ground has
+            # there with the edit, instead of a raise per dab, which overlapping dabs of a real stroke do not have
+            with open(args.terrain_heights, encoding='utf-8') as f:
+                points = json.load(f).get('terrainPoints') or []
+            sites = [(round(x, 2), round(z, 2), 0.0, 0.0, y) for x, z, y in points]
         with open(os.path.join(mod_dir, 'ext', 'Shared', 'Terrain', key + '.lua'), 'w', newline='\n') as f:
-            f.write('return {\n' + ''.join('\t{%r, %r, %r, %r},\n' % d for d in sites) + '}\n')
+            f.write('return {\n' + ''.join('\t{%s},\n' % ', '.join(repr(v) for v in d) for d in sites) + '}\n')
 
         summary[key] = {'categories': counts, 'expect': {k: len(v) for k, v in cats.items()},
                         'overrides': len(overrides), 'sharedPrefabs': shared, 'terrainDabs': len(sites)}

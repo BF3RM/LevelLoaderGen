@@ -17,6 +17,12 @@ function Shared.TerrainSites(p_Key)
 	return (s_Ok and type(s_Sites) == 'table') and s_Sites or {}
 end
 
+---' want-height=Y' for a site that also names the height the ground must have there (a point measured
+---on the server the edit was made on), else ''.
+function Shared.WantHeight(p_Site)
+	return p_Site[5] ~= nil and string.format(' want-height=%.3f', p_Site[5]) or ''
+end
+
 ---Terrain height at (x, z): the first terrain hit of a vertical ray, under up to three objects.
 local function Height(x, z)
 	local s_Hits = nil

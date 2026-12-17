@@ -160,5 +160,27 @@ class TerrainData(unittest.TestCase):
         self.assertEqual([s['dabs'] for s in strokes], [s['dabs'] for s in save['terrainEdits']])
 
 
+
+class InGameTestcase(unittest.TestCase):
+    def test_boolean_override_is_expected_as_a_lua_boolean(self):
+        sys.path.insert(0, os.path.join(HERE, 'ingame'))
+        import make_testcase
+        save = load('MP_001_Synthetic.json')
+        obj = next(o for o in save['data'] if save['ebx'][0]['objectGuid'].lower() == str(o['guid']).lower())
+        part = copy.deepcopy(save['ebx'][0]['partition'])
+        inst = part['$instances'][0]
+        inst['$fields']['ExcludeFromNearbyObjectDestruction'] = {'$value': True}
+        obj['overrides'] = {'object.excludeFromNearbyObjectDestruction': {'field': 'object', 'type': 'GameObjectData', 'value': {
+            'field': 'excludeFromNearbyObjectDestruction', 'type': 'Boolean', 'value': True}}}
+        save['ebx'] = [dict(save['ebx'][0], partition=part)]
+        rows = make_testcase.override_expectations(save)
+        self.assertEqual([(r[4], r[5]) for r in rows], [('excludeFromNearbyObjectDestruction', True)])
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'x.lua')
+            make_testcase.write_expect_lua(path, {}, [], rows)
+            with open(path) as f:
+                self.assertIn("'excludeFromNearbyObjectDestruction',true}", f.read())
+
+
 if __name__ == '__main__':
     unittest.main()

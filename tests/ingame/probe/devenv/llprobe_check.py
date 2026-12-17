@@ -12,6 +12,7 @@ the engine applies (LevelLoader's Terrain.lua), so put the terrain level first. 
 A JSON summary (every level, every category, the raw terrain heights) goes to $VU_EVIDENCE_DIR/llprobe.json, so
 two runs (this build and a control) can be compared line by line.
 """
+import argparse
 import importlib.util
 import json
 import os
@@ -23,6 +24,7 @@ ANSI = re.compile(r'\x1b\[[0-9;?]*[ -/]*[@-~]')
 LINE = re.compile(r'\[LLPROBE\] (.*)$')
 KV = re.compile(r'([\w-]+)=(\S+)')
 TERRAIN_TOLERANCE = 0.5     # a site passes when the measured raise is within 50% of the stroke's delta
+TERRAIN_HEIGHT_TOLERANCE = 0.05   # m: a point's height against the height the editor's server measured
 LEVEL_TIMEOUT = 900         # game s for a level to load and the probe to report
 CLIENT_TIMEOUT = 120        # game s after the server's report for the client's terrain lines
 
@@ -54,6 +56,21 @@ def probe_lines(log, start=0):
         if m:
             out.append(m.group(1).strip())
     return out
+
+
+ERROR = re.compile(r'\[error\]|\bERROR:|Error:|\berror loading|attempt to (?:index|call|compare|perform)', re.I)
+STAMP = re.compile(r'^\[[^\]]*\d\d:\d\d:\d\d[^\]]*\]\s*')
+
+
+def error_lines(log):
+    """The server log's error lines, normalised (no timestamp, digit runs as #) so two boots compare."""
+    with open(log, 'rb') as f:
+        text = ANSI.sub('', f.read().decode('utf-8', 'replace'))
+    out = set()
+    for raw in text.splitlines():
+        if ERROR.search(raw) and '[LLPROBE]' not in raw:
+            out.add(re.sub(r'\d+', '#', STAMP.sub('', raw.strip()))[:300])
+    return sorted(out)
 
 
 def level_block(lines, key):
@@ -111,6 +128,14 @@ def evaluate(key, block, client_lines, results):
     for line in [line for line in block if line.startswith('terrain ')] + client_lines:
         kv = dict(KV.findall(line))
         centre, ring, want = num(kv.get('centre')), num(kv.get('ring')), num(kv.get('want-delta'))
+        if kv.get('want-height') is not None:
+            # a point measured where the edit was made: the ground must be at that height here too
+            height = num(kv['want-height'])
+            passed = centre is not None and abs(centre - height) <= TERRAIN_HEIGHT_TOLERANCE
+            summary['terrain'].append(kv)
+            report(passed, 'terrain %s point %s: ground at %s m (%s), want %.3f' % (
+                kv.get('realm'), kv.get('site'), kv.get('centre'), kv.get('kind'), height))
+            continue
         raised = None if centre is None or ring is None else round(centre - ring, 2)
         passed = raised is not None and want is not None and abs(raised - want) <= abs(want) * TERRAIN_TOLERANCE
         summary['terrain'].append(dict(kv, raised=raised))
@@ -122,6 +147,10 @@ def evaluate(key, block, client_lines, results):
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--error-baseline', default=os.environ.get('LLPROBE_ERROR_BASELINE'),
+                    help="a control boot's llprobe.json: fail on error lines it does not have")
+    args = ap.parse_args()
     log = os.environ.get('VU_SERVER_LOG')
     instance = os.environ.get('VU_INSTANCE_DIR')
     if not log or not os.path.isfile(log):
@@ -195,6 +224,22 @@ def main():
 
     if rcon is not None:
         rcon.close()
+    # no errors a control boot (the same mods with the released level loader) does not have too:
+    # --error-baseline = that boot's llprobe.json
+    results['_errors'] = error_lines(log)
+    baseline = args.error_baseline
+    if baseline:
+        with open(baseline) as f:
+            known = set(json.load(f).get('_errors') or [])
+        new = [e for e in results['_errors'] if e not in known]
+        results['_newErrors'] = new
+        print('[check] %s errors: %d in this boot, %d not in the control boot%s' % (
+            'FAIL' if new else 'PASS', len(results['_errors']), len(new),
+            ''.join('\n[check]   new: ' + e for e in new[:10])), flush=True)
+        ok = ok and not new
+    else:
+        print('[check] INFO errors: %d line(s) in the server log (no LLPROBE_ERROR_BASELINE to compare with)'
+              % len(results['_errors']), flush=True)
     evidence = os.environ.get('VU_EVIDENCE_DIR')
     if evidence:
         os.makedirs(evidence, exist_ok=True)

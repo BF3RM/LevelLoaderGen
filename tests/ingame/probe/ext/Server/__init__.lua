@@ -197,7 +197,15 @@ local function CheckOverrides(p_Entries)
 			end
 		end
 
-		if s_Ok and s_Value ~= nil and math.abs(s_Value - l_E[6]) < 1e-3 and s_UsesOverride then
+		local s_Equal = false
+
+		if type(l_E[6]) == 'boolean' then
+			s_Equal = s_Value == l_E[6]
+		elseif type(s_Value) == 'number' then
+			s_Equal = math.abs(s_Value - l_E[6]) < 1e-3
+		end
+
+		if s_Ok and s_Equal and s_UsesOverride then
 			s_Found = s_Found + 1
 		else
 			s_Misses[#s_Misses + 1] = string.format('object=%s %s.%s=%s want=%s rod-uses-override=%s %s', l_E[1], l_E[4], l_E[5],
@@ -236,8 +244,8 @@ local function Evaluate()
 
 	for l_Index, l_Site in ipairs(Shared.TerrainSites(m_Key)) do
 		local s_Centre, s_Ring, s_Kind = Shared.Measure(l_Site)
-		Out(string.format('terrain level=%s realm=server site=%d x=%.1f z=%.1f centre=%s ring=%s kind=%s want-delta=%.2f', m_Key,
-			l_Index, l_Site[1], l_Site[2], tostring(s_Centre), tostring(s_Ring), s_Kind, l_Site[4]))
+		Out(string.format('terrain level=%s realm=server site=%d x=%.1f z=%.1f centre=%s ring=%s kind=%s want-delta=%.2f%s', m_Key,
+			l_Index, l_Site[1], l_Site[2], tostring(s_Centre), tostring(s_Ring), s_Kind, l_Site[4], Shared.WantHeight(l_Site)))
 	end
 
 	Out('done level=' .. m_Key)
