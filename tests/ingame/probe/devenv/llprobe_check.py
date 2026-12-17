@@ -272,6 +272,33 @@ def main():
     else:
         print('[check] INFO errors: %d line(s) in the server log (no LLPROBE_ERROR_BASELINE to compare with)'
               % len(results['_errors']), flush=True)
+    # Client errors are a separate realm, attributed to this exact control artifact.
+    # Never use server errors as a client allowlist or silently accept an older baseline.
+    client_log = os.environ.get('LLPROBE_CLIENT_LOG', '/tmp/vu-client.log')
+    client_errors = error_lines(client_log) if os.path.isfile(client_log) else None
+    results['_clientErrors'] = client_errors
+    results['_clientErrorComparison'] = {'log': client_log, 'baseline': baseline, 'status': 'NOT VERIFIED'}
+    if not server_only:
+        if client_errors is None:
+            print('[check] FAIL client error log unavailable: ' + client_log, flush=True)
+            ok = False
+        elif baseline:
+            with open(baseline) as f:
+                client_control = json.load(f).get('_clientErrors')
+            if not isinstance(client_control, list):
+                print('[check] FAIL control artifact lacks client errors; rerun control: ' + baseline, flush=True)
+                ok = False
+            else:
+                new_client = sorted(set(client_errors) - set(client_control))
+                results['_newClientErrors'] = new_client
+                results['_clientErrorComparison']['status'] = 'FAIL' if new_client else 'PASS'
+                print('[check] %s client errors: %d new against %s%s' % (
+                    'FAIL' if new_client else 'PASS', len(new_client), baseline,
+                    ''.join('\n[check]   new client: ' + e for e in new_client)), flush=True)
+                ok = ok and not new_client
+        else:
+            results['_clientErrorComparison']['status'] = 'BASELINE RECORDED'
+            print('[check] INFO client errors recorded for this control boot: %d' % len(client_errors), flush=True)
     evidence = os.environ.get('VU_EVIDENCE_DIR')
     if evidence:
         os.makedirs(evidence, exist_ok=True)

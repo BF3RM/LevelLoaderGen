@@ -23,31 +23,29 @@ function Shared.WantHeight(p_Site)
 	return p_Site[5] ~= nil and string.format(' want-height=%.3f', p_Site[5]) or ''
 end
 
----Terrain height at (x, z): the first terrain hit of a vertical ray, under up to three objects.
+---Terrain height beneath occluders. Repeat the SAME ray with a larger hit budget, never
+---step through geometry or substitute an object's surface for terrain. Bounded at 256 hits.
 local function Height(x, z)
-	local s_Hits = nil
-	local s_Ok = pcall(function()
-		s_Hits = RaycastManager:DetailedRaycast(Vec3(x, 1000, z), Vec3(x, -500, z), 4, 0, RAY_FLAGS)
-	end)
-
-	if not s_Ok or s_Hits == nil then
-		return nil, 'none'
-	end
-
-	local s_Kind = 'none'
-
-	for _, l_Hit in ipairs(s_Hits) do
-		local s_Type = nil
-		pcall(function() s_Type = l_Hit.rigidBody.typeInfo.name end)
-
-		if s_Type == TERRAIN_TYPE then
-			return l_Hit.position.y, 'terrain'
+	local kind = 'none'
+	for _, budget in ipairs({4, 16, 64, 256}) do
+		local ok, hits = pcall(function()
+			return RaycastManager:DetailedRaycast(Vec3(x, 1000, z), Vec3(x, -500, z), budget, 0, RAY_FLAGS)
+		end)
+		if not ok or hits == nil then return nil, 'query-failed' end
+		local height = nil
+		for _, hit in ipairs(hits) do
+			local typeName = nil
+			pcall(function() typeName = hit.rigidBody.typeInfo.name end)
+			if typeName == TERRAIN_TYPE then
+				if height == nil or hit.position.y > height then height = hit.position.y end
+			else
+				kind = 'object'
+			end
 		end
-
-		s_Kind = 'object'
+		if height ~= nil then return height, 'terrain' end
+		if #hits < budget then return nil, kind end
 	end
-
-	return nil, s_Kind
+	return nil, 'hit-limit'
 end
 
 ---Centre height and the median height of 8 points at twice the radius (outside the dab), so
