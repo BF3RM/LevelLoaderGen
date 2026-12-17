@@ -32,6 +32,7 @@ CUSTOM_REMOVED = 'custom-removed'              # placed, then deleted/disabled -
 CUSTOM_CHILD = 'custom-child'                  # part of a custom prefab -> carried by its parent
 CUSTOM_CHILD_ORPHAN = 'custom-child-orphan'    # its parent is gone from the save -> nothing
 CUSTOM_CHILD_EDITED = 'custom-child-edited'    # differs from its blueprint -> NOT representable
+CUSTOM_CHILD_RESTORED = 'custom-child-restored'  # its prefab's child ROD is excluded for another instance -> own ROD
 VANILLA_MOVED = 'vanilla-moved'                # level object moved -> original excluded + new ROD
 VANILLA_DELETED = 'vanilla-deleted'            # level object deleted/disabled -> original excluded
 PREFAB_CHILD_MOVED = 'vanilla-prefab-child-moved'      # same, for a child of a level prefab
@@ -39,7 +40,7 @@ PREFAB_CHILD_DELETED = 'vanilla-prefab-child-deleted'
 UNKNOWN = 'unknown'
 
 # What each category must leave behind in the generated output.
-EMITS_ROD = {CUSTOM, VANILLA_MOVED, PREFAB_CHILD_MOVED}
+EMITS_ROD = {CUSTOM, VANILLA_MOVED, PREFAB_CHILD_MOVED, CUSTOM_CHILD_RESTORED}
 EXCLUDES_ORIGINAL = {VANILLA_MOVED, VANILLA_DELETED, PREFAB_CHILD_MOVED, PREFAB_CHILD_DELETED}
 # Nothing to emit, and that is correct -- each with the reason the report prints.
 INTENTIONALLY_ABSENT = {
@@ -55,6 +56,16 @@ PREFAB_TYPES = ('PrefabBlueprint', 'SpatialPrefabBlueprint')
 
 def guid_key(value) -> str:
 	return str(value or '').strip().lower()
+
+
+def original_ref(obj) -> dict:
+	"""The level ReferenceObjectData an object replaced, or {} when it names none. MapEditor writes a
+	missing one as the string 'nil' (Lua's tostring(nil)), which is not a guid: excluding it made the
+	loader raise 'badly formatted GUID string' and stop registering that level's exclusions."""
+	ref = obj.get('originalRef') or {}
+	if not isinstance(ref, dict) or any(guid_key(ref.get(k)) in ('', 'nil') for k in ('partitionGuid', 'instanceGuid')):
+		return {}
+	return ref
 
 
 def is_removed(obj) -> bool:
@@ -163,7 +174,7 @@ def child_consistency(data, by_guid, tolerance=0.02):
 		if local is None:
 			continue
 		key = (guid_key(parent['blueprintCtrRef']['instanceGuid']),
-			   guid_key((obj.get('originalRef') or {}).get('instanceGuid')))
+			   guid_key(original_ref(obj).get('instanceGuid')))
 		groups.setdefault(key, []).append((guid_key(obj['guid']), local))
 
 	inconsistent = []
@@ -183,3 +194,27 @@ def child_consistency(data, by_guid, tolerance=0.02):
 		inconsistent.extend(guid for guid, local in members if not close(local, ref))
 
 	return comparable, len(groups), inconsistent
+
+
+def restored_children(data, by_guid) -> set:
+	"""Custom children that lose their place to a level prefab edit, by guid key.
+
+	Moving or deleting a child of one of the level's prefabs excludes that child's ReferenceObjectData
+	in the prefab's partition, i.e. in EVERY instance of the prefab. A custom instance of the same
+	prefab (the mapper placed another one) would lose that child with it; the save holds where the
+	child is, so it is emitted as its own ReferenceObjectData instead (custom-child-restored)."""
+	excluded = set()
+	for obj in data:
+		if classify(obj, by_guid) in (PREFAB_CHILD_MOVED, PREFAB_CHILD_DELETED):
+			ref = original_ref(obj)
+			if ref:
+				excluded.add((guid_key(ref['partitionGuid']), guid_key(ref['instanceGuid'])))
+	out = set()
+	if not excluded:
+		return out
+	for obj in data:
+		if classify(obj, by_guid) == CUSTOM_CHILD:
+			ref = original_ref(obj)
+			if ref and (guid_key(ref['partitionGuid']), guid_key(ref['instanceGuid'])) in excluded:
+				out.add(guid_key(obj['guid']))
+	return out

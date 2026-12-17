@@ -101,6 +101,32 @@ class Process(unittest.TestCase):
             self.bake(save)
         self.bake(save, allow_drops=True)
 
+    def test_custom_child_of_an_excluded_prefab_child_is_restored(self):
+        # moving a level prefab's child excludes that child in EVERY instance of the prefab; custom
+        # instances of the same prefab keep their copies as their own ReferenceObjectData
+        save = load('MP_001_Synthetic.json')
+        child = next(o for o in save['data'] if o['guid'].endswith('0A'))
+        moved = next(o for o in save['data'] if o['guid'].endswith('16'))
+        moved['originalRef'] = dict(child['originalRef'])
+        by_guid = save_model.index_save(save['data'])
+        restored = save_model.restored_children(save['data'], by_guid)
+        g = 'f1c70000-0000-0000-0000-0000000000'
+        self.assertEqual(restored, {save_model.guid_key(g + '0a'), save_model.guid_key(g + '0b')})
+        ebx, _ = self.bake(save)
+        self.assertIn(g + '0a', ebx['Instances'])
+        self.assertIn(g + '0b', ebx['Instances'])
+
+    def test_nil_original_ref_is_no_reference(self):
+        # MapEditor writes a missing originalRef as tostring(nil); it must not become a "nil" guid
+        save = load('MP_001_Synthetic.json')
+        obj = next(o for o in save['data'] if o['guid'].endswith('01'))
+        obj['originalRef'] = {'instanceGuid': 'nil', 'partitionGuid': 'nil'}
+        self.assertEqual(save_model.original_ref(obj), {})
+        self.assertEqual(save_model.original_ref({'originalRef': {'instanceGuid': '', 'partitionGuid': ''}}), {})
+        ebx, excluded = self.bake(save)
+        self.assertNotIn('"nil"', json.dumps(ebx))
+        self.assertNotIn('"nil"', json.dumps(excluded))
+
     def test_level_guids_are_deterministic_and_distinct(self):
         a, _ = self.bake(load('MP_001_Synthetic.json'))
         b, _ = self.bake(load('MP_001_Synthetic.json'))

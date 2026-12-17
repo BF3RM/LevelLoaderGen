@@ -194,12 +194,15 @@ def process_save_file(json_save: dict, world_part_data_name: str, variation_map:
 	# the child where the prefab, not the mapper, put it.
 	_, _, moved_children = save_model.child_consistency(data, by_guid)
 	moved_children = set(moved_children)
+	restored = save_model.restored_children(data, by_guid)
 
 	for obj in data:
 		category = save_model.classify(obj, by_guid)
 
 		if category == save_model.CUSTOM_CHILD and save_model.guid_key(obj['guid']) in moved_children:
 			category = save_model.CUSTOM_CHILD_EDITED
+		elif category == save_model.CUSTOM_CHILD and save_model.guid_key(obj['guid']) in restored:
+			category = save_model.CUSTOM_CHILD_RESTORED
 
 		if category in save_model.UNREPRESENTABLE:
 			unrepresentable.append((category, obj.get('guid'), obj.get('name')))
@@ -214,7 +217,7 @@ def process_save_file(json_save: dict, world_part_data_name: str, variation_map:
 		# names the level ReferenceObjectData it replaced. Exclude that original whatever the origin
 		# says, or the baked level keeps the untouched vanilla object AND adds ours on top of it --
 		# which looks exactly like "my override did nothing".
-		original = obj.get('originalRef') or {}
+		original = save_model.original_ref(obj)
 		if category in save_model.EXCLUDES_ORIGINAL or (
 				obj.get('origin') == save_model.ORIGIN_CUSTOM and original.get('instanceGuid')):
 			if original.get('partitionGuid') and original.get('instanceGuid'):

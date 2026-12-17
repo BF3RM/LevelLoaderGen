@@ -78,15 +78,18 @@ def check_save(save, intermediate, mod_dir):
 
 	_, _, moved_children = sm.child_consistency(data, by_guid)
 	moved_children = set(moved_children)
+	restored = sm.restored_children(data, by_guid)
 
 	for obj in data:
 		category = sm.classify(obj, by_guid)
 		guid = sm.guid_key(obj.get('guid'))
-		original = obj.get('originalRef') or {}
+		original = sm.original_ref(obj)
 		original_key = (sm.guid_key(original.get('partitionGuid')), sm.guid_key(original.get('instanceGuid')))
 
 		if category == sm.CUSTOM_CHILD and guid in moved_children:
 			category = sm.CUSTOM_CHILD_EDITED
+		elif category == sm.CUSTOM_CHILD and guid in restored:
+			category = sm.CUSTOM_CHILD_RESTORED
 
 		if category in sm.EMITS_ROD:
 			rod = rods.get(guid)
@@ -119,8 +122,11 @@ def check_save(save, intermediate, mod_dir):
 			while parent in by_guid and by_guid[parent].get('origin') == sm.ORIGIN_CUSTOM_CHILD and parent not in seen:
 				seen.add(parent)
 				parent = sm.parent_guid(by_guid[parent])
-			ok = parent in rods and guid not in rods
-			count(category, ok, guid, None if ok else 'parent %s not built' % parent)
+			why = None if parent in rods and guid not in rods else 'parent %s not built' % parent
+			if why is None and original_key in excluded:
+				# its prefab carries it through a ReferenceObjectData the level loader excludes
+				why = 'its prefab child ReferenceObjectData is excluded'
+			count(category, why is None, guid, why)
 		elif category in sm.INTENTIONALLY_ABSENT:
 			ok = guid not in rods
 			count(category, ok, guid, None if ok else 'built although it should not exist')
@@ -195,6 +201,9 @@ def markdown(results):
 		sm.PREFAB_CHILD_DELETED: 'as vanilla-deleted, for a child of one of the level\'s prefabs',
 		sm.CUSTOM_CHILD: 'its parent prefab\'s ReferenceObjectData is built (that instantiates it) and the child is '
 						 'not built a second time',
+		sm.CUSTOM_CHILD_RESTORED: 'a custom prefab\'s child whose ReferenceObjectData in the prefab is excluded for '
+								  'another instance (a moved or deleted level prefab child): its own ReferenceObjectData '
+								  'at its transform',
 		sm.CUSTOM_CHILD_ORPHAN: 'not built: ' + sm.INTENTIONALLY_ABSENT[sm.CUSTOM_CHILD_ORPHAN],
 		sm.CUSTOM_REMOVED: 'not built: ' + sm.INTENTIONALLY_ABSENT[sm.CUSTOM_REMOVED],
 		'ebx-override': 'its override partition is in the level bundle and its ReferenceObjectData is built',

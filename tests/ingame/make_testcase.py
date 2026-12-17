@@ -125,7 +125,7 @@ def expectations(save):
         cat = save_model.classify(obj, by_guid)
         counts[cat] = counts.get(cat, 0) + 1
         guid = save_model.guid_key(obj['guid'])
-        original = obj.get('originalRef') or {}
+        original = save_model.original_ref(obj)
         if cat == save_model.CUSTOM:
             cats['custom'].append((guid,) + pos(obj) + (bp_type(obj),))
         elif cat == save_model.VANILLA_MOVED:
