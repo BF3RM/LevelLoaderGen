@@ -39,7 +39,8 @@ local function Height(x, z)
 			if typeName == TERRAIN_TYPE then
 				if height == nil or hit.position.y > height then height = hit.position.y end
 			else
-				kind = 'object'
+				-- name what the ray met, so a site with no terrain hit says why (object over it, or none streamed)
+				kind = 'object:' .. tostring(typeName) .. '@' .. string.format('%.1f', hit.position.y)
 			end
 		end
 		if height ~= nil then return height, 'terrain' end
