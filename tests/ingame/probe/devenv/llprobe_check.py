@@ -255,7 +255,8 @@ def main():
             control = json.load(f)
         for level, result in results.items():
             mine = (result.get('doubled') or {}) if isinstance(result, dict) else {}
-            theirs = ((control.get(level) or {}).get('doubled') or {})
+            other = control.get(level)
+            theirs = (other.get('doubled') or {}) if isinstance(other, dict) else {}
             for category, count in sorted(mine.items()):
                 if category in theirs:
                     more = count > theirs[category]

@@ -31,7 +31,7 @@ FIRST_OBJECT_INDEX = 30001
 MAX_OBJECT_INDEX = 65534
 
 
-def build_override_partitions(json_save, map_name):
+def build_override_partitions(json_save, map_name, allow_drops=False):
 	"""EBX overrides -> ({objectGuid: (partitionGuid, name, partition)}, {stockGuid: (name, partition)}).
 
 	MapEditor clones an instance's blueprint the first time one of its EBX fields is edited, so
@@ -43,6 +43,12 @@ def build_override_partitions(json_save, map_name):
 	"""
 	overrides = {}
 	blueprint_wide = {}
+	# References the serializer could not place: it writes a container whose partition VEXT does not report
+	# (one reached through another container, like a blueprint's Mesh or PhysicsData) with the zero
+	# partition guid, which reads as "this partition", where it does not exist. Stripping them leaves an
+	# object with no mesh and no physics: the server runs it, a client never finishes loading the level
+	# (measured 2026-12-17). That is a loss, not a lossy-but-loadable outcome.
+	lost = []
 
 	for entry in json_save.get('ebx') or []:
 		object_guid = str(entry.get('objectGuid') or '').strip().lower()
@@ -75,7 +81,7 @@ def build_override_partitions(json_save, map_name):
 			pruned = ebx_to_rime.strip_dangling_references(converted)
 
 			if pruned:
-				print('  ! pruned %d unresolvable reference(s) from %s' % (pruned, new_name))
+				lost.append((new_name, pruned))
 
 			# Keyed by the STOCK primary instance guid: any object whose blueprintCtrRef points at
 			# it gets repointed at this copy instead.
@@ -86,7 +92,9 @@ def build_override_partitions(json_save, map_name):
 		partition_name = BUNDLE_PREFIX + '/' + map_name + '/' + object_guid
 		converted = ebx_to_rime.convert_partition(partition, partition_guid, partition_name)
 
-		ebx_to_rime.strip_dangling_references(converted)
+		pruned = ebx_to_rime.strip_dangling_references(converted)
+		if pruned:
+			lost.append((entry.get('name') or object_guid, pruned))
 		dangling = ebx_to_rime.dangling_references(converted)
 		if dangling:
 			# Compiles fine, fails at load — worth saying before it ships.
@@ -94,6 +102,15 @@ def build_override_partitions(json_save, map_name):
 				  % (len(dangling), object_guid, dangling[0][1]))
 
 		overrides[object_guid] = (partition_guid, partition_name, converted)
+
+	if lost:
+		message = '%s: %d EBX override partition(s) reference containers that are not in them and name no ' \
+				  'other partition (saved by a MapEditor that wrote the zero partition guid for them):\n%s' % (
+					  map_name, len(lost), '\n'.join('  %s: %d reference(s)' % l for l in lost))
+		if not allow_drops:
+			raise UnrepresentableObjects(message + '\n(re-save the project with a current MapEditor; '
+											 '--allow-drops bakes them without those references)')
+		print('  ! ' + message)
 
 	return overrides, blueprint_wide
 
@@ -526,7 +543,7 @@ def generate_ebx_json(in_dir: str, out_dir: str, allow_drops: bool = False):
 		partition_name = bundle_name.lower()
 		world_part_data_name = BUNDLE_PREFIX + "/" + map_name + '/' + 'Main'
 
-		overrides, blueprint_wide = build_override_partitions(json_save, map_name)
+		overrides, blueprint_wide = build_override_partitions(json_save, map_name, allow_drops)
 
 		if overrides:
 			print('Baking %d per-instance EBX override(s)' % len(overrides))

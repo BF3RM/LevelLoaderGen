@@ -12,6 +12,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 
 import ebx_json  # noqa: E402
+import ebx_to_rime  # noqa: E402
 import save_model  # noqa: E402
 import toc  # noqa: E402
 
@@ -93,6 +94,19 @@ class Process(unittest.TestCase):
         self.assertEqual(lamp['Blueprint']['PartitionGuid'], expected)
         registry = ebx['Instances'][ebx_json.level_guid('CustomLevels/MP_001/ConquestLarge0', 'registry')]
         self.assertIn(expected, [r['PartitionGuid'] for r in registry['BlueprintRegistry']])
+
+    def test_override_reference_to_an_unnamed_partition_refuses(self):
+        # a reference to a container outside the override that the serializer wrote with the zero partition
+        # guid (VEXT reports none for one reached through another container): stripping it shipped objects
+        # with no mesh, and a client never finished loading the level
+        save = load('MP_001_Synthetic.json')
+        light = save['ebx'][0]['partition']['$instances'][1]
+        light['$fields']['Mesh'] = {'$type': 'MeshAsset', '$ref': True, '$value': {
+            '$instanceGuid': '24A42519-0000-0000-0000-000000000001', '$partitionGuid': ebx_to_rime.ZERO_GUID}}
+        with self.assertRaises(ebx_json.UnrepresentableObjects):
+            ebx_json.build_override_partitions(save, 'MP_001')
+        overrides, _ = ebx_json.build_override_partitions(save, 'MP_001', allow_drops=True)
+        self.assertNotIn('24a42519', json.dumps(overrides).lower())
 
     def test_unrepresentable_refuses_unless_allowed(self):
         save = load('MP_001_Synthetic.json')
