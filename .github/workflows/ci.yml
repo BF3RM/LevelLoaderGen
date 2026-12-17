@@ -62,7 +62,7 @@ jobs:
         run: python tests/ingame/make_testcase.py --save tests/fixtures/in/map_saves/MP_001_Synthetic.json --out build/case
 
       - name: Checksums
-        run: cd build/mods && find . -type f | sort | xargs sha256sum > ../../sha256-linux.txt
+        run: python -c "import hashlib,pathlib; r=pathlib.Path('build/mods'); print(''.join(hashlib.sha256(p.read_bytes()).hexdigest() + '  ' + p.relative_to(r).as_posix() + chr(10) for p in sorted(r.rglob('*')) if p.is_file()), end='')" > sha256-linux.txt
 
       - uses: actions/upload-artifact@v4
         with:
@@ -91,7 +91,7 @@ jobs:
           python ../report.py -i in -m mods/ci-levelloader --intermediate intermediate
       - name: Checksums
         shell: bash
-        run: cd build/mods && find . -type f | sort | xargs sha256sum > ../../sha256-windows.txt
+        run: python -c "import hashlib,pathlib; r=pathlib.Path('build/mods'); print(''.join(hashlib.sha256(p.read_bytes()).hexdigest() + '  ' + p.relative_to(r).as_posix() + chr(10) for p in sorted(r.rglob('*')) if p.is_file()), end='')" > sha256-windows.txt
       - uses: actions/upload-artifact@v4
         with:
           name: sha256-windows
