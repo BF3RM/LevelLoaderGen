@@ -1,0 +1,185 @@
+"""What a MapEditor save means, object by object.
+
+The generator (ebx_json.py) and the drop report (report.py) both need to answer the same question
+for every entry in a save's `data` list: what did the mapper make here, and what must the baked
+level contain for it? Keeping that answer in one place is what lets the report check the generator
+instead of repeating it.
+
+Origins (MapEditor ext/Shared/Enums/Enums.lua, GameObjectOriginType):
+
+	1 Vanilla      an object the level ships, saved only when the mapper moved or deleted it
+	2 Custom       an object the mapper placed
+	3 CustomChild  a sub-object of a Custom object's blueprint (a prefab's contents)
+	4 NoHavok      a vanilla object from a NoHavok group, handled like Vanilla
+
+CustomChild entries are written for EVERY child of every custom prefab (GameObject:IsUserModified
+returns true for them unconditionally), not because the mapper touched them. The parent's
+ReferenceObjectData instantiates its blueprint, and with it every child, so a child is already in
+the baked level through its parent. Emitting it again would place it twice. What the generator must
+check instead is that nothing about a child differs from its blueprint -- see child_is_stock().
+"""
+
+ORIGIN_VANILLA = 1
+ORIGIN_CUSTOM = 2
+ORIGIN_CUSTOM_CHILD = 3
+ORIGIN_NOHAVOK = 4
+
+ZERO_GUID = '00000000-0000-0000-0000-000000000000'
+
+# Categories. Every save object lands in exactly one.
+CUSTOM = 'custom'                              # placed by the mapper -> one ReferenceObjectData
+CUSTOM_REMOVED = 'custom-removed'              # placed, then deleted/disabled -> nothing
+CUSTOM_CHILD = 'custom-child'                  # part of a custom prefab -> carried by its parent
+CUSTOM_CHILD_ORPHAN = 'custom-child-orphan'    # its parent is gone from the save -> nothing
+CUSTOM_CHILD_EDITED = 'custom-child-edited'    # differs from its blueprint -> NOT representable
+VANILLA_MOVED = 'vanilla-moved'                # level object moved -> original excluded + new ROD
+VANILLA_DELETED = 'vanilla-deleted'            # level object deleted/disabled -> original excluded
+PREFAB_CHILD_MOVED = 'vanilla-prefab-child-moved'      # same, for a child of a level prefab
+PREFAB_CHILD_DELETED = 'vanilla-prefab-child-deleted'
+UNKNOWN = 'unknown'
+
+# What each category must leave behind in the generated output.
+EMITS_ROD = {CUSTOM, VANILLA_MOVED, PREFAB_CHILD_MOVED}
+EXCLUDES_ORIGINAL = {VANILLA_MOVED, VANILLA_DELETED, PREFAB_CHILD_MOVED, PREFAB_CHILD_DELETED}
+# Nothing to emit, and that is correct -- each with the reason the report prints.
+INTENTIONALLY_ABSENT = {
+	CUSTOM_REMOVED: 'deleted or disabled by the mapper',
+	CUSTOM_CHILD: 'instantiated by its parent prefab ReferenceObjectData',
+	CUSTOM_CHILD_ORPHAN: 'its parent was deleted; MapEditor does not restore it either',
+}
+# A category the bake cannot express. The generator refuses these unless told to drop them.
+UNREPRESENTABLE = {CUSTOM_CHILD_EDITED, UNKNOWN}
+
+PREFAB_TYPES = ('PrefabBlueprint', 'SpatialPrefabBlueprint')
+
+
+def guid_key(value) -> str:
+	return str(value or '').strip().lower()
+
+
+def is_removed(obj) -> bool:
+	"""Deleted, or disabled. A ReferenceObjectData has no 'disabled' state, so a disabled object
+	is baked the way the mapper sees it in the editor: not there."""
+	return bool(obj.get('isDeleted')) or obj.get('isEnabled') is False
+
+
+def parent_guid(obj) -> str:
+	return guid_key((obj.get('parentData') or {}).get('guid'))
+
+
+def parent_type(obj) -> str:
+	return (obj.get('parentData') or {}).get('typeName') or ''
+
+
+def index_save(data):
+	return {guid_key(o.get('guid')): o for o in data}
+
+
+def classify(obj, by_guid) -> str:
+	origin = obj.get('origin')
+
+	if origin == ORIGIN_CUSTOM:
+		return CUSTOM_REMOVED if is_removed(obj) else CUSTOM
+
+	if origin == ORIGIN_CUSTOM_CHILD:
+		if parent_guid(obj) not in by_guid:
+			return CUSTOM_CHILD_ORPHAN
+		if is_removed(obj) or obj.get('overrides'):
+			return CUSTOM_CHILD_EDITED
+		return CUSTOM_CHILD
+
+	if origin in (ORIGIN_VANILLA, ORIGIN_NOHAVOK):
+		in_prefab = parent_type(obj) in PREFAB_TYPES
+		if is_removed(obj):
+			return PREFAB_CHILD_DELETED if in_prefab else VANILLA_DELETED
+		return PREFAB_CHILD_MOVED if in_prefab else VANILLA_MOVED
+
+	return UNKNOWN
+
+
+# ------------------------------------------------------------------------------------------------
+# Transforms. A save's `transform` is the WORLD transform, rows left/up/forward/trans, applied to
+# row vectors (world = local * parent). Pure Python: the generator has no dependencies and CI
+# should not grow one for a 4x4 inverse.
+
+def to_matrix(t):
+	return [
+		[t['left']['x'], t['left']['y'], t['left']['z'], 0.0],
+		[t['up']['x'], t['up']['y'], t['up']['z'], 0.0],
+		[t['forward']['x'], t['forward']['y'], t['forward']['z'], 0.0],
+		[t['trans']['x'], t['trans']['y'], t['trans']['z'], 1.0],
+	]
+
+
+def _mul(a, b):
+	return [[sum(a[i][k] * b[k][j] for k in range(4)) for j in range(4)] for i in range(4)]
+
+
+def _inverse_affine(m):
+	"""Inverse of an affine row-vector matrix (3x3 linear part + translation row)."""
+	a, b, c = m[0][:3], m[1][:3], m[2][:3]
+	det = (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0])
+		   + a[2] * (b[0] * c[1] - b[1] * c[0]))
+	if abs(det) < 1e-12:
+		return None
+	inv3 = [
+		[(b[1] * c[2] - b[2] * c[1]) / det, (a[2] * c[1] - a[1] * c[2]) / det, (a[1] * b[2] - a[2] * b[1]) / det],
+		[(b[2] * c[0] - b[0] * c[2]) / det, (a[0] * c[2] - a[2] * c[0]) / det, (a[2] * b[0] - a[0] * b[2]) / det],
+		[(b[0] * c[1] - b[1] * c[0]) / det, (a[1] * c[0] - a[0] * c[1]) / det, (a[0] * b[1] - a[1] * b[0]) / det],
+	]
+	t = m[3][:3]
+	it = [-(t[0] * inv3[0][j] + t[1] * inv3[1][j] + t[2] * inv3[2][j]) for j in range(3)]
+	return [inv3[0] + [0.0], inv3[1] + [0.0], inv3[2] + [0.0], it + [1.0]]
+
+
+def local_transform(child, parent):
+	"""The child's transform relative to its parent, or None if the parent is degenerate."""
+	inv = _inverse_affine(to_matrix(parent['transform']))
+	if inv is None:
+		return None
+	return _mul(to_matrix(child['transform']), inv)
+
+
+def child_consistency(data, by_guid, tolerance=0.02):
+	"""Custom children whose local transform disagrees with other instances of the same prefab.
+
+	A custom child is carried by its parent's blueprint, so its placement relative to the parent
+	is the blueprint's and must be identical in every instance of that blueprint. A child that
+	differs was moved in the editor, and a moved child cannot be expressed by a ReferenceObjectData
+	pointing at the stock prefab. Returns (checked, groups, [inconsistent child guids]).
+
+	Groups with a single instance cannot be compared; they are counted, not trusted blindly, and
+	the report says how many children that covers.
+	"""
+	groups = {}
+
+	for obj in data:
+		if obj.get('origin') != ORIGIN_CUSTOM_CHILD:
+			continue
+		parent = by_guid.get(parent_guid(obj))
+		if parent is None:
+			continue
+		local = local_transform(obj, parent)
+		if local is None:
+			continue
+		key = (guid_key(parent['blueprintCtrRef']['instanceGuid']),
+			   guid_key((obj.get('originalRef') or {}).get('instanceGuid')))
+		groups.setdefault(key, []).append((guid_key(obj['guid']), local))
+
+	inconsistent = []
+	comparable = 0
+
+	for members in groups.values():
+		if len(members) < 2:
+			continue
+		comparable += len(members)
+
+		def close(a, b):
+			return max(abs(a[i][j] - b[i][j]) for i in range(4) for j in range(4)) <= tolerance
+
+		# The blueprint's placement is the one most instances agree on; a moved child is the
+		# odd one out, whichever position it happens to have in the save.
+		ref = max((m[1] for m in members), key=lambda r: sum(close(r, o[1]) for o in members))
+		inconsistent.extend(guid for guid, local in members if not close(local, ref))
+
+	return comparable, len(groups), inconsistent
