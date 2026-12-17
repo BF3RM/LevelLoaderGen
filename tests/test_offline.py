@@ -71,8 +71,8 @@ class Classify(unittest.TestCase):
 class Process(unittest.TestCase):
     def bake(self, save, **kw):
         overrides, blueprint_wide = ebx_json.build_override_partitions(save, 'MP_001')
-        return ebx_json.process_save_file(save, 'CustomLevels/MP_001/ConquestLarge0', 'CustomLevels/MP_001/ConquestLarge0',
-                                          {}, overrides, blueprint_wide, **kw)
+        return ebx_json.process_save_file(save, 'CustomLevels/MP_001/ConquestLarge0', {}, overrides, blueprint_wide,
+                                          **kw)
 
     def test_emits_and_excludes(self):
         ebx, excluded = self.bake(load('MP_001_Synthetic.json'))

@@ -161,8 +161,16 @@ def _exclude(vanilla_rods: dict, ref: dict):
 		instances.append(instance)
 
 
-def process_save_file(json_save: dict, world_part_data_name: str, bundle_name: str, variation_map: dict,
-					  overrides: dict = None, blueprint_wide: dict = None, allow_drops: bool = False):
+def process_save_file(json_save: dict, world_part_data_name: str, variation_map: dict,
+					  overrides: dict = None, blueprint_wide: dict = None, allow_drops: bool = False,
+					  bundle_name: str = None):
+	"""The level partition for one save, and the level ReferenceObjectDatas to exclude.
+
+	bundle_name seeds the partition's guids (level_guid). The generator passes the level's bundle name; a
+	caller that does not (MapEditor's offline tests, written against the older signature, whose positional
+	parameters are kept) gets guids seeded from world_part_data_name, still deterministic.
+	"""
+	bundle_name = bundle_name or world_part_data_name
 	vanilla_rods = {}
 	overrides = overrides or {}
 	blueprint_wide = blueprint_wide or {}
@@ -523,8 +531,8 @@ def generate_ebx_json(in_dir: str, out_dir: str, allow_drops: bool = False):
 		if blueprint_wide:
 			print('Baking %d blueprint-wide override(s)' % len(blueprint_wide))
 
-		ebx, vanilla_rods = process_save_file(json_save, world_part_data_name, bundle_name, variation_map,
-											  overrides, blueprint_wide, allow_drops)
+		ebx, vanilla_rods = process_save_file(json_save, world_part_data_name, variation_map,
+											  overrides, blueprint_wide, allow_drops, bundle_name=bundle_name)
 
 		ebx['Name'] = partition_name
 		swd = ebx['Instances'][ebx['PrimaryInstanceGuid']]
