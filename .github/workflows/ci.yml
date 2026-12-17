@@ -47,7 +47,7 @@ jobs:
         run: |
           mkdir -p build
           cp -r tests/fixtures/in build/in
-          cd build && python ../generate.py -i in -o mods ci-levelloader 0.0.0-ci
+          cd build && python ../generate.py -i in -o mods --rimepath ../rime ci-levelloader 0.0.0-ci
 
       - name: Drop report (fails on any drop)
         run: |
@@ -79,5 +79,5 @@ jobs:
         run: |
           mkdir -p build
           cp -r tests/fixtures/in build/in
-          cd build && python ../generate.py -i in -o mods ci-levelloader 0.0.0-ci
+          cd build && python ../generate.py -i in -o mods --rimepath ../rime ci-levelloader 0.0.0-ci
           python ../report.py -i in -m mods/ci-levelloader --intermediate intermediate
