@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""LevelLoaderProbe's live check (vu-devenv devenv contract): read the probe's [LLPROBE] lines for every level
+in levels.json, switching the server to each level after the first over RCON, and pass only when every
+category the save asked for is in the engine.
+
+The FIRST level is the one the server booted on (dev docker up --map); it is the only one whose terrain edits
+the engine applies (LevelLoader's Terrain.lua), so put the terrain level first. Exit 0 pass, 1 fail, 2 setup.
+
+    [check] PASS XP1_001_ConquestAssaultLarge0 custom 7021/7021
+    [check] FAIL XP1_001_ConquestAssaultLarge0 terrain server site 1: raised 0.00 m, want 4.00
+
+A JSON summary (every level, every category, the raw terrain heights) goes to $VU_EVIDENCE_DIR/llprobe.json, so
+two runs (this build and a control) can be compared line by line.
+"""
+import importlib.util
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ANSI = re.compile(r'\x1b\[[0-9;?]*[ -/]*[@-~]')
+LINE = re.compile(r'\[LLPROBE\] (.*)$')
+KV = re.compile(r'([\w-]+)=(\S+)')
+TERRAIN_TOLERANCE = 0.5     # a site passes when the measured raise is within 50% of the stroke's delta
+LEVEL_TIMEOUT = 900         # game s for a level to load and the probe to report
+CLIENT_TIMEOUT = 120        # game s after the server's report for the client's terrain lines
+
+
+def load_rcon():
+    path = os.environ.get('VU_RCON_PY') or os.path.join(os.environ.get('VU_DEVENV_ROOT', ''), 'tools', 'vu-rcon.py')
+    spec = importlib.util.spec_from_file_location('vu_rcon', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def rcon_password(instance):
+    with open(os.path.join(instance, 'Admin', 'Startup.txt'), encoding='utf-8', errors='replace') as f:
+        for line in f:
+            m = re.match(r'^admin\.password\s+"(.*)"', line.strip())
+            if m:
+                return m.group(1)
+    raise SystemExit('no admin.password in Startup.txt')
+
+
+def probe_lines(log, start=0):
+    with open(log, 'rb') as f:
+        f.seek(start)
+        text = f.read().decode('utf-8', 'replace')
+    out = []
+    for raw in text.splitlines():
+        m = LINE.search(ANSI.sub('', raw))
+        if m:
+            out.append(m.group(1).strip())
+    return out
+
+
+def level_block(lines, key):
+    """The lines of the LAST evaluation of `key` (from its 'evaluate' line to its 'done' line), or None."""
+    start = None
+    for i, line in enumerate(lines):
+        if line.startswith('evaluate level=%s ' % key):
+            start = i
+    if start is None:
+        return None
+    for j in range(start, len(lines)):
+        if lines[j] == 'done level=%s' % key:
+            return lines[start:j + 1]
+    return None
+
+
+def client_terrain(lines, key):
+    return [line for line in lines if line.startswith('terrain level=%s realm=client ' % key)]
+
+
+def num(value):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def evaluate(key, block, client_lines, results):
+    ok = True
+    summary = {'categories': {}, 'terrain': [], 'overrides': [], 'misses': [], 'sharedPrefabs': []}
+
+    def report(passed, text):
+        nonlocal ok
+        ok = ok and passed
+        print('[check] %s %s %s' % ('PASS' if passed else 'FAIL', key, text), flush=True)
+
+    for line in block:
+        kv = dict(KV.findall(line))
+        if 'category=' in line and line.startswith('level='):
+            expected, found = int(kv['expected']), int(kv['found'])
+            summary['categories'][kv['category']] = {'expected': expected, 'found': found}
+            report(found == expected, '%s %d/%d' % (kv['category'], found, expected))
+        elif line.startswith('miss ') or line.startswith('misstypes '):
+            summary['misses'].append(line)
+            print('       ' + line, flush=True)
+        elif line.startswith('override '):
+            summary['overrides'].append(kv)
+        elif line.startswith('shared-prefab '):
+            summary['sharedPrefabs'].append(kv)
+            print('[check] INFO %s prefab %s: %s instance(s) in the level, %s edited in the save' % (
+                key, kv.get('partition'), kv.get('instances'), kv.get('edited-in-save')), flush=True)
+        elif line.startswith('error '):
+            report(False, 'probe raised: ' + line)
+
+    for line in [line for line in block if line.startswith('terrain ')] + client_lines:
+        kv = dict(KV.findall(line))
+        centre, ring, want = num(kv.get('centre')), num(kv.get('ring')), num(kv.get('want-delta'))
+        raised = None if centre is None or ring is None else round(centre - ring, 2)
+        passed = raised is not None and want is not None and abs(raised - want) <= abs(want) * TERRAIN_TOLERANCE
+        summary['terrain'].append(dict(kv, raised=raised))
+        report(passed, 'terrain %s site %s: raised %s m (centre %s, ring %s, %s), want %s' % (
+            kv.get('realm'), kv.get('site'), raised, kv.get('centre'), kv.get('ring'), kv.get('kind'), want))
+
+    results[key] = dict(summary, passed=ok)
+    return ok
+
+
+def main():
+    log = os.environ.get('VU_SERVER_LOG')
+    instance = os.environ.get('VU_INSTANCE_DIR')
+    if not log or not os.path.isfile(log):
+        print('[check] FAIL no server log (VU_SERVER_LOG)')
+        return 2
+    with open(os.path.join(HERE, 'levels.json')) as f:
+        levels = json.load(f)
+
+    sys.path.insert(0, os.path.join(os.environ.get('VU_DEVENV_ROOT', ''), 'tools', 'e2e'))
+    import gameclock
+    clock = gameclock.default()
+    server_only = os.environ.get('DEVENV_SERVER_CHECK_ONLY') == '1'
+
+    # The level the server is on now is the first one; the rest are visited in levels.json order.
+    def current_level():
+        found = None
+        for line in probe_lines(log):
+            m = re.match(r'(?:evaluate|no expectations for) level=(\S+)', line)
+            if m:
+                found = m.group(1)
+        return found
+
+    try:
+        current = clock.wait_until(current_level, LEVEL_TIMEOUT, poll=2.0, what='the probe reporting any level')
+    except (gameclock.GameTimeout, gameclock.GameClockStalled) as e:
+        print('[check] FAIL LevelLoaderProbe never reported (not staged, or the level never loaded): %s' % e)
+        return 1
+    print('[check] INFO server is on %s' % current, flush=True)
+    order = sorted(levels, key=lambda k: (k != current, k))
+    results, ok = {}, True
+    rcon = None
+
+    for index, key in enumerate(order):
+        start = 0
+        if index > 0 or key != current:
+            if rcon is None:
+                host, port = os.environ['VU_RCON_ADDR'].rsplit(':', 1)
+                rcon = load_rcon().Rcon(host, int(port), rcon_password(instance), timeout=20).login()
+            map_name, mode = key.rsplit('_', 1)   # game modes never contain '_', map names do (XP2_Factory)
+            start = os.path.getsize(log)
+            for words in (('mapList.clear',), ('mapList.add', map_name, mode, '1'),
+                          ('mapList.setNextMapIndex', '0'), ('mapList.runNextRound',)):
+                print('[check] rcon %s -> %s' % (' '.join(words), rcon.command(*words)), flush=True)
+
+        def server_done():
+            return level_block(probe_lines(log, start), key)
+
+        try:
+            block = clock.wait_until(server_done, LEVEL_TIMEOUT, poll=2.0, what='[LLPROBE] done level=' + key)
+        except (gameclock.GameTimeout, gameclock.GameClockStalled) as e:
+            print('[check] FAIL %s probe never reported: %s' % (key, e), flush=True)
+            results[key] = {'passed': False, 'error': str(e)}
+            ok = False
+            continue
+
+        dabs = levels[key].get('terrainDabs', 0)
+        client = []
+        if dabs and not server_only:
+            def client_done():
+                got = client_terrain(probe_lines(log, start), key)
+                return got if len(got) >= dabs else None
+            try:
+                client = clock.wait_until(client_done, CLIENT_TIMEOUT, poll=2.0, what='client terrain ' + key)
+            except (gameclock.GameTimeout, gameclock.GameClockStalled):
+                client = client_terrain(probe_lines(log, start), key)
+                print('[check] FAIL %s client reported %d of %d terrain site(s) (no client joined?)' % (
+                    key, len(client), dabs), flush=True)
+                ok = False
+            client = client[-dabs:]
+        ok = evaluate(key, block, client, results) and ok
+
+    if rcon is not None:
+        rcon.close()
+    evidence = os.environ.get('VU_EVIDENCE_DIR')
+    if evidence:
+        os.makedirs(evidence, exist_ok=True)
+        with open(os.path.join(evidence, 'llprobe.json'), 'w') as f:
+            json.dump(results, f, indent=1, sort_keys=True)
+    print('[check] %s LevelLoaderProbe: %d level(s)' % ('PASS' if ok else 'FAIL', len(order)), flush=True)
+    return 0 if ok else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

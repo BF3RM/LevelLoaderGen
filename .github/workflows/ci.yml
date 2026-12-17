@@ -1,0 +1,83 @@
+name: CI
+
+# Builds Rime from source at the commit pinned in RIME_VERSION, generates the synthetic test levels with
+# it, checks that nothing the saves asked for was dropped, and that two builds are byte-identical.
+# No game data and no personal host is involved anywhere.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Offline tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Terrain runtime tests (Lua 5.4)
+        run: |
+          sudo apt-get install -y --no-install-recommends lua5.4 > /dev/null
+          lua5.4 tests/test_terrain.lua
+
+      - name: Cache Rime build
+        uses: actions/cache@v4
+        with:
+          path: rime
+          key: rime-${{ runner.os }}-${{ hashFiles('RIME_VERSION') }}
+
+      - name: Build Rime at the pinned commit
+        run: python rime.py build
+
+      - name: Generate the test levels
+        run: |
+          mkdir -p build
+          cp -r tests/fixtures/in build/in
+          cd build && python ../generate.py -i in -o mods ci-levelloader 0.0.0-ci
+
+      - name: Drop report (fails on any drop)
+        run: |
+          cd build
+          python ../report.py -i in -m mods/ci-levelloader --intermediate intermediate | tee report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Reproducible build
+        run: tests/reproducible.sh tests/fixtures/in rime
+
+      - name: In-engine test case builds
+        run: python tests/ingame/make_testcase.py --save tests/fixtures/in/map_saves/MP_001_Synthetic.json --out build/case
+
+  windows:
+    # The path most mappers use (bin/levelloader-gen.bat). Same pinned Rime, built from source.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build Rime at the pinned commit
+        run: python rime.py build
+      - name: Generate the test levels
+        shell: bash
+        run: |
+          mkdir -p build
+          cp -r tests/fixtures/in build/in
+          cd build && python ../generate.py -i in -o mods ci-levelloader 0.0.0-ci
+          python ../report.py -i in -m mods/ci-levelloader --intermediate intermediate

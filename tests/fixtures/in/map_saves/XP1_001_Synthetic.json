@@ -1,0 +1,1651 @@
+{
+ "data": [
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000001F",
+    "name": "Synthetic/Blueprint_31",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000001F",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000064",
+   "name": "Synthetic/Blueprint_31",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 100,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 350.0,
+     "y": 40,
+     "z": -125.0
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-000000000020",
+    "name": "Synthetic/Blueprint_32",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000020",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000065",
+   "name": "Synthetic/Blueprint_32",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 101,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 353.5,
+     "y": 40,
+     "z": -126.25
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000001E",
+    "name": "Synthetic/Blueprint_30",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000001E",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000066",
+   "name": "Synthetic/Blueprint_30",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 102,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 357.0,
+     "y": 40,
+     "z": -127.5
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000001F",
+    "name": "Synthetic/Blueprint_31",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000001F",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000067",
+   "name": "Synthetic/Blueprint_31",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 103,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 360.5,
+     "y": 40,
+     "z": -128.75
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-000000000020",
+    "name": "Synthetic/Blueprint_32",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000020",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000068",
+   "name": "Synthetic/Blueprint_32",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 104,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 364.0,
+     "y": 40,
+     "z": -130.0
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000001E",
+    "name": "Synthetic/Blueprint_30",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000001E",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000069",
+   "name": "Synthetic/Blueprint_30",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 105,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 367.5,
+     "y": 40,
+     "z": -131.25
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000001F",
+    "name": "Synthetic/Blueprint_31",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000001F",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-00000000006A",
+   "name": "Synthetic/Blueprint_31",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 106,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 371.0,
+     "y": 40,
+     "z": -132.5
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-000000000020",
+    "name": "Synthetic/Blueprint_32",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000020",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-00000000006B",
+   "name": "Synthetic/Blueprint_32",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 107,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 374.5,
+     "y": 40,
+     "z": -133.75
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000001E",
+    "name": "Synthetic/Blueprint_30",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000001E",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-00000000006C",
+   "name": "Synthetic/Blueprint_30",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 108,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 378.0,
+     "y": 40,
+     "z": -135.0
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000001F",
+    "name": "Synthetic/Blueprint_31",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000001F",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-00000000006D",
+   "name": "Synthetic/Blueprint_31",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 109,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 381.5,
+     "y": 40,
+     "z": -136.25
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-000000000020",
+    "name": "Synthetic/Blueprint_32",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000020",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-00000000006E",
+   "name": "Synthetic/Blueprint_32",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 110,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 385.0,
+     "y": 40,
+     "z": -137.5
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000001E",
+    "name": "Synthetic/Blueprint_30",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000001E",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-00000000006F",
+   "name": "Synthetic/Blueprint_30",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 111,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 388.5,
+     "y": 40,
+     "z": -138.75
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000001F",
+    "name": "Synthetic/Blueprint_31",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000001F",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000070",
+   "name": "Synthetic/Blueprint_31",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 112,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 392.0,
+     "y": 40,
+     "z": -140.0
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-000000000020",
+    "name": "Synthetic/Blueprint_32",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000020",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000071",
+   "name": "Synthetic/Blueprint_32",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 113,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 395.5,
+     "y": 40,
+     "z": -141.25
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000001E",
+    "name": "Synthetic/Blueprint_30",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000001E",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000072",
+   "name": "Synthetic/Blueprint_30",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 114,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 399.0,
+     "y": 40,
+     "z": -142.5
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000001F",
+    "name": "Synthetic/Blueprint_31",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000001F",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000073",
+   "name": "Synthetic/Blueprint_31",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 115,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 402.5,
+     "y": 40,
+     "z": -143.75
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-000000000020",
+    "name": "Synthetic/Blueprint_32",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000020",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000074",
+   "name": "Synthetic/Blueprint_32",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 116,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 406.0,
+     "y": 40,
+     "z": -145.0
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000001E",
+    "name": "Synthetic/Blueprint_30",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000001E",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000075",
+   "name": "Synthetic/Blueprint_30",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 117,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 409.5,
+     "y": 40,
+     "z": -146.25
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000001F",
+    "name": "Synthetic/Blueprint_31",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000001F",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000076",
+   "name": "Synthetic/Blueprint_31",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 118,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 413.0,
+     "y": 40,
+     "z": -147.5
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-000000000020",
+    "name": "Synthetic/Blueprint_32",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000020",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000077",
+   "name": "Synthetic/Blueprint_32",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 119,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 416.5,
+     "y": 40,
+     "z": -148.75
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000001E",
+    "name": "Synthetic/Blueprint_30",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000001E",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000078",
+   "name": "Synthetic/Blueprint_30",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 120,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 420.0,
+     "y": 40,
+     "z": -150.0
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000001F",
+    "name": "Synthetic/Blueprint_31",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000001F",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000079",
+   "name": "Synthetic/Blueprint_31",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 121,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 423.5,
+     "y": 40,
+     "z": -151.25
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-000000000020",
+    "name": "Synthetic/Blueprint_32",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000020",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-00000000007A",
+   "name": "Synthetic/Blueprint_32",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 122,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 427.0,
+     "y": 40,
+     "z": -152.5
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000001E",
+    "name": "Synthetic/Blueprint_30",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000001E",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-00000000007B",
+   "name": "Synthetic/Blueprint_30",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 123,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 430.5,
+     "y": 40,
+     "z": -153.75
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000001F",
+    "name": "Synthetic/Blueprint_31",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000001F",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-00000000007C",
+   "name": "Synthetic/Blueprint_31",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 124,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 434.0,
+     "y": 40,
+     "z": -155.0
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-000000000020",
+    "name": "Synthetic/Blueprint_32",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000020",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-00000000007D",
+   "name": "Synthetic/Blueprint_32",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 125,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 437.5,
+     "y": 40,
+     "z": -156.25
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000001E",
+    "name": "Synthetic/Blueprint_30",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000001E",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-00000000007E",
+   "name": "Synthetic/Blueprint_30",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 126,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 441.0,
+     "y": 40,
+     "z": -157.5
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000001F",
+    "name": "Synthetic/Blueprint_31",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000001F",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-00000000007F",
+   "name": "Synthetic/Blueprint_31",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 127,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 444.5,
+     "y": 40,
+     "z": -158.75
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-000000000020",
+    "name": "Synthetic/Blueprint_32",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000020",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000080",
+   "name": "Synthetic/Blueprint_32",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 128,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 448.0,
+     "y": 40,
+     "z": -160.0
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000001E",
+    "name": "Synthetic/Blueprint_30",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000001E",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000081",
+   "name": "Synthetic/Blueprint_30",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 129,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 451.5,
+     "y": 40,
+     "z": -161.25
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000001F",
+    "name": "Synthetic/Blueprint_31",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000001F",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000082",
+   "name": "Synthetic/Blueprint_31",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 130,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 455.0,
+     "y": 40,
+     "z": -162.5
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-000000000020",
+    "name": "Synthetic/Blueprint_32",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000020",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000083",
+   "name": "Synthetic/Blueprint_32",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 131,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 458.5,
+     "y": 40,
+     "z": -163.75
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000001E",
+    "name": "Synthetic/Blueprint_30",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000001E",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000084",
+   "name": "Synthetic/Blueprint_30",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 132,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 462.0,
+     "y": 40,
+     "z": -165.0
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000001F",
+    "name": "Synthetic/Blueprint_31",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000001F",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000085",
+   "name": "Synthetic/Blueprint_31",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 133,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 465.5,
+     "y": 40,
+     "z": -166.25
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-000000000020",
+    "name": "Synthetic/Blueprint_32",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000020",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000086",
+   "name": "Synthetic/Blueprint_32",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 134,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 469.0,
+     "y": 40,
+     "z": -167.5
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000001E",
+    "name": "Synthetic/Blueprint_30",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000001E",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000087",
+   "name": "Synthetic/Blueprint_30",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 135,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 472.5,
+     "y": 40,
+     "z": -168.75
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000001F",
+    "name": "Synthetic/Blueprint_31",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000001F",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000088",
+   "name": "Synthetic/Blueprint_31",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 136,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 476.0,
+     "y": 40,
+     "z": -170.0
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-000000000020",
+    "name": "Synthetic/Blueprint_32",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000020",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000089",
+   "name": "Synthetic/Blueprint_32",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 137,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 479.5,
+     "y": 40,
+     "z": -171.25
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000001E",
+    "name": "Synthetic/Blueprint_30",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000001E",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-00000000008A",
+   "name": "Synthetic/Blueprint_30",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 138,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 483.0,
+     "y": 40,
+     "z": -172.5
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000001F",
+    "name": "Synthetic/Blueprint_31",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000001F",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-00000000008B",
+   "name": "Synthetic/Blueprint_31",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 139,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 486.5,
+     "y": 40,
+     "z": -173.75
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  }
+ ],
+ "header": {
+  "gameModeName": "ConquestAssaultLarge0",
+  "mapName": "XP1_001",
+  "projectName": "SYNTHETIC_B",
+  "requiredBundles": {},
+  "saveVersion": "0.1.1"
+ }
+}
