@@ -190,8 +190,8 @@ def write_expect_lua(path, cats, shared, overrides):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--save', action='append', required=True, help='a MapEditor save (repeatable)')
-    ap.add_argument('--terrain-heights', metavar='EXPECT', help="mapeditor_check.py's project.expect.json: check the "
-                    'ground height at the points it measured instead of a raise per dab')
+    ap.add_argument('--terrain-heights', metavar='EXPECT', help="mapeditor_check.py's project.expect.json: for the "
+                    'first --save, check the ground height at the points it measured instead of a raise per dab')
     ap.add_argument('--mode', help='the gamemode the server runs, when the level loader maps the saves onto it '
                     '(gamemode_map.json, e.g. AdvanceAndSecureStd under RealityMod)')
     ap.add_argument('--terrain', action='append', default=[], help='map name to add synthetic terrain strokes to')
@@ -224,9 +224,10 @@ def main():
         write_expect_lua(os.path.join(mod_dir, 'ext', 'Server', 'Expect', key + '.lua'), cats, shared, overrides)
 
         sites = [d for s in save.get('terrainEdits') or [] for d in decode_dabs(s['dabs'])]
-        if args.terrain_heights:
-            # the points the editor measured (mapeditor_check.py's project.expect.json): the height the ground has
-            # there with the edit, instead of a raise per dab, which overlapping dabs of a real stroke do not have
+        if args.terrain_heights and save_path == args.save[0]:
+            # the points the editor measured for the first save (mapeditor_check.py's project.expect.json): the
+            # height the ground has there with the edit, instead of a raise per dab, which overlapping dabs of a
+            # real stroke do not have
             with open(args.terrain_heights, encoding='utf-8') as f:
                 points = json.load(f).get('terrainPoints') or []
             sites = [(round(x, 2), round(z, 2), 0.0, 0.0, y) for x, z, y in points]
