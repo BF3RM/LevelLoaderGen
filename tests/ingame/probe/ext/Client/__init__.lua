@@ -1,5 +1,6 @@
--- LevelLoaderProbe (client): measures the terrain at the level's stroke sites and reports to the server,
--- because client Lua output reaches no readable log. One NetEvent per site, once per level.
+-- LevelLoaderProbe (client): measures the terrain at the level's stroke sites and reports to the server, so
+-- the check reads one log. One NetEvent per site, once per level, after a 'client level=... sites=N' line (also
+-- printed to the client's own log) that tells "no client" apart from "a client on another level key".
 local Shared = require '__shared/ProbeShared'
 
 local SETTLE = 8.0
@@ -7,6 +8,7 @@ local m_MeasureIn = nil
 
 Events:Subscribe('Level:Loaded', function()
 	m_MeasureIn = SETTLE
+	print('[LLPROBE] client Level:Loaded level=' .. Shared.LevelKey())
 end)
 
 Events:Subscribe('Level:Destroy', function()
@@ -26,8 +28,12 @@ Events:Subscribe('Engine:Update', function(p_DeltaTime, p_SimulationDeltaTime)
 
 	m_MeasureIn = nil
 	local s_Key = Shared.LevelKey()
+	local s_Sites = Shared.TerrainSites(s_Key)
+	local s_Hello = string.format('client level=%s sites=%d', s_Key, #s_Sites)
+	print('[LLPROBE] ' .. s_Hello)
+	NetEvents:Send('LLProbe:Terrain', s_Hello)
 
-	for l_Index, l_Site in ipairs(Shared.TerrainSites(s_Key)) do
+	for l_Index, l_Site in ipairs(s_Sites) do
 		local s_Centre, s_Ring, s_Kind = Shared.Measure(l_Site)
 		NetEvents:Send('LLProbe:Terrain', string.format(
 			'terrain level=%s realm=client site=%d x=%.1f z=%.1f centre=%s ring=%s kind=%s want-delta=%.2f%s', s_Key, l_Index,

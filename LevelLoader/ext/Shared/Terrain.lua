@@ -156,12 +156,17 @@ if SharedUtils:IsServerModule() then
 		end
 	end)
 else
-	NetEvents:Subscribe(NET_SERVER_LIVE, function(p_ServerLive)
-		if p_ServerLive == m_Live then
+	-- The server's word arrives on Player:Authenticated, BEFORE this client has loaded the level and
+	-- applied anything, so it is judged only once this client's own level has loaded.
+	local m_ServerLive = nil
+	local m_Loaded = false
+
+	local function Judge()
+		if not m_Loaded or m_ServerLive == nil or m_ServerLive == m_Live then
 			return
 		end
 
-		if not p_ServerLive then
+		if not m_ServerLive then
 			RevertApplied()
 			m_Live = false
 			Log('the server could not apply this level\'s terrain edits (it is not on its first level), ' ..
@@ -170,6 +175,21 @@ else
 			Log('the server has this level\'s terrain edits but this client could not apply them (it is not on ' ..
 				'its first level since launch): the ground here differs from the server\'s. Restart the game.', true)
 		end
+	end
+
+	NetEvents:Subscribe(NET_SERVER_LIVE, function(p_ServerLive)
+		m_ServerLive = p_ServerLive
+		Judge()
+	end)
+
+	Events:Subscribe('Level:Loaded', function()
+		m_Loaded = true
+		Judge()
+	end)
+
+	Events:Subscribe('Level:Destroy', function()
+		m_Loaded = false
+		m_ServerLive = nil
 	end)
 end
 

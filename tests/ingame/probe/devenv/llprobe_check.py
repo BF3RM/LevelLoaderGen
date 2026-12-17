@@ -26,7 +26,9 @@ KV = re.compile(r'([\w-]+)=(\S+)')
 TERRAIN_TOLERANCE = 0.5     # a site passes when the measured raise is within 50% of the stroke's delta
 TERRAIN_HEIGHT_TOLERANCE = 0.05   # m: a point's height against the height the editor's server measured
 LEVEL_TIMEOUT = 900         # game s for a level to load and the probe to report
-CLIENT_TIMEOUT = 120        # game s after the server's report for the client's terrain lines
+CLIENT_TIMEOUT = int(os.environ.get('LLPROBE_CLIENT_TIMEOUT', '600'))
+# game s after the server's report for the client's terrain lines: a client's first load of a new level
+# bundle (shaders) can take minutes, as long as dev docker's first join
 
 
 def load_rcon():
@@ -109,7 +111,17 @@ def evaluate(key, block, client_lines, results):
 
     for line in block:
         kv = dict(KV.findall(line))
-        if 'category=' in line and line.startswith('level='):
+        if line.startswith('doubled '):
+            summary.setdefault('doubled', {})[kv.get('category')] = int(kv.get('count', 0))
+            # judged against the control boot (--error-baseline) in main: nested prefabs put some children
+            # at their parent's spot in any build, the released one too
+            print('[check] INFO %s %s built twice at one spot: %s (the save itself doubles %s)' % (
+                key, kv.get('category'), kv.get('count'), kv.get('save-doubled')), flush=True)
+        elif line.startswith('unobserved '):
+            summary.setdefault('unobserved', []).append(kv)
+            print('[check] INFO %s %s %s object(s) of type %s not checked: the probe cannot observe that type' % (
+                key, kv.get('category'), kv.get('count'), kv.get('type')), flush=True)
+        elif 'category=' in line and line.startswith('level='):
             expected, found = int(kv['expected']), int(kv['found'])
             summary['categories'][kv['category']] = {'expected': expected, 'found': found}
             report(found == expected, '%s %d/%d' % (kv['category'], found, expected))
@@ -208,18 +220,26 @@ def main():
 
         dabs = levels[key].get('terrainDabs', 0)
         client = []
-        if dabs and not server_only:
+        if not server_only:
+            # every level: a client must finish loading it (its Level:Loaded sends 'client level=KEY sites=N'),
+            # then send one line per terrain site
             def client_done():
-                got = client_terrain(probe_lines(log, start), key)
-                return got if len(got) >= dabs else None
+                lines = probe_lines(log, start)
+                hello = [line for line in lines if line.startswith('client level=%s ' % key)]
+                got = client_terrain(lines, key)
+                return (hello, got) if hello and len(got) >= dabs else None
             try:
-                client = clock.wait_until(client_done, CLIENT_TIMEOUT, poll=2.0, what='client terrain ' + key)
+                hello, client = clock.wait_until(client_done, CLIENT_TIMEOUT, poll=2.0, what='client loads ' + key)
+                print('[check] PASS %s a client loaded the level (%s)' % (key, hello[-1]), flush=True)
             except (gameclock.GameTimeout, gameclock.GameClockStalled):
-                client = client_terrain(probe_lines(log, start), key)
-                print('[check] FAIL %s client reported %d of %d terrain site(s) (no client joined?)' % (
-                    key, len(client), dabs), flush=True)
+                lines = probe_lines(log, start)
+                client = client_terrain(lines, key)
+                hello = [line for line in lines if line.startswith('client level=')]
+                print('[check] FAIL %s %s; %d of %d terrain site(s) reported' % (
+                    key, ('a client reported ' + '; '.join(hello[-3:])) if hello else
+                    'no client finished loading the level in %d game s' % CLIENT_TIMEOUT, len(client), dabs), flush=True)
                 ok = False
-            client = client[-dabs:]
+            client = client[-dabs:] if dabs else []
         ok = evaluate(key, block, client, results) and ok
 
     if rcon is not None:
@@ -231,6 +251,17 @@ def main():
     if baseline:
         with open(baseline) as f:
             known = set(json.load(f).get('_errors') or [])
+            f.seek(0)
+            control = json.load(f)
+        for level, result in results.items():
+            mine = (result.get('doubled') or {}) if isinstance(result, dict) else {}
+            theirs = ((control.get(level) or {}).get('doubled') or {})
+            for category, count in sorted(mine.items()):
+                if category in theirs:
+                    more = count > theirs[category]
+                    print('[check] %s %s %s built twice at one spot: %d, control boot %d' % (
+                        'FAIL' if more else 'PASS', level, category, count, theirs[category]), flush=True)
+                    ok = ok and not more
         new = [e for e in results['_errors'] if e not in known]
         results['_newErrors'] = new
         print('[check] %s errors: %d in this boot, %d not in the control boot%s' % (

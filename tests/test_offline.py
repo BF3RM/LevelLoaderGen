@@ -116,6 +116,17 @@ class Process(unittest.TestCase):
         self.assertIn(g + '0a', ebx['Instances'])
         self.assertIn(g + '0b', ebx['Instances'])
 
+    def test_child_of_another_prefab_with_the_same_guids_is_not_restored(self):
+        # a different prefab (another partition) carrying ReferenceObjectData with the same instance guids is
+        # not excluded: its child is still built by it, and restoring it would build it twice
+        save = load('MP_001_Synthetic.json')
+        child = next(o for o in save['data'] if o['guid'].endswith('0A'))
+        next(o for o in save['data'] if o['guid'].endswith('16'))['originalRef'] = dict(child['originalRef'])
+        other = next(o for o in save['data'] if o['guid'].endswith('03'))
+        other['blueprintCtrRef']['partitionGuid'] = 'F1C70000-00B0-0000-0000-0000000000AA'
+        restored = save_model.restored_children(save['data'], save_model.index_save(save['data']))
+        self.assertEqual(restored, {'f1c70000-0000-0000-0000-00000000000a'})
+
     def test_nil_original_ref_is_no_reference(self):
         # MapEditor writes a missing originalRef as tostring(nil); it must not become a "nil" guid
         save = load('MP_001_Synthetic.json')

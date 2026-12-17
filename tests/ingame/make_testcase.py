@@ -46,6 +46,11 @@ def pos(obj):
     return float(t['x']), float(t['y']), float(t['z'])
 
 
+# Blueprint types EntityFactory:CreateFromBlueprint never sees (effects are spawned by the effect manager), so the
+# probe cannot find them by their ReferenceObjectData; they are counted and reported, not checked.
+UNOBSERVED_TYPES = {'EffectBlueprint'}
+
+
 def bp_type(obj):
     """Blueprint type, so a miss count can say WHICH kind of object the engine did not build."""
     return (obj.get('blueprintCtrRef') or {}).get('typeName') or '?'
@@ -117,8 +122,8 @@ def override_expectations(save):
 def expectations(save):
     data = save.get('data') or []
     by_guid = save_model.index_save(data)
-    cats = {k: [] for k in ('custom', 'vanillaMoved', 'prefabChildMoved', 'customChild', 'originalGone',
-                            'customRemoved')}
+    cats = {k: [] for k in ('custom', 'customUnobserved', 'vanillaMoved', 'prefabChildMoved', 'customChild',
+                            'originalGone', 'customRemoved')}
     shared = {}
     counts = {}
     for obj in data:
@@ -126,7 +131,9 @@ def expectations(save):
         counts[cat] = counts.get(cat, 0) + 1
         guid = save_model.guid_key(obj['guid'])
         original = save_model.original_ref(obj)
-        if cat == save_model.CUSTOM:
+        if cat == save_model.CUSTOM and bp_type(obj) in UNOBSERVED_TYPES:
+            cats['customUnobserved'].append((guid, bp_type(obj)))
+        elif cat == save_model.CUSTOM:
             cats['custom'].append((guid,) + pos(obj) + (bp_type(obj),))
         elif cat == save_model.VANILLA_MOVED:
             cats['vanillaMoved'].append((guid,) + pos(obj) + (bp_type(obj),))
@@ -140,12 +147,22 @@ def expectations(save):
         if cat in save_model.EXCLUDES_ORIGINAL or (obj.get('origin') == save_model.ORIGIN_CUSTOM
                                                     and original.get('instanceGuid')):
             if original.get('instanceGuid'):
-                cats['originalGone'].append(save_model.guid_key(original['instanceGuid']))
+                # where the edit placed the object, if it placed it: the engine may report that copy's parent as
+                # the original reference, so an instantiation there is the edit, not the original surviving
+                placed = pos(obj) if cat in save_model.EMITS_ROD and not save_model.is_removed(obj) else ()
+                # by partition too: another prefab can carry a ReferenceObjectData with the same instance guid
+                cats['originalGone'].append((save_model.guid_key(original['instanceGuid']),
+                                             save_model.guid_key(original.get('partitionGuid')).upper()) + placed)
         if cat in (save_model.PREFAB_CHILD_MOVED, save_model.PREFAB_CHILD_DELETED) and original.get('partitionGuid'):
             key = save_model.guid_key(original['partitionGuid'])
             shared[key] = shared.get(key, 0) + 1
+    gone = {}
+    for e in cats['originalGone']:   # one row per original; keep a placed position over none
+        if len(e) > len(gone.get(e[0], ())):
+            gone[e[0]] = e
+    cats['originalGone'] = list(gone.values())
     for k in cats:
-        cats[k] = sorted(set(cats[k]))
+        cats[k] = sorted(set(cats[k]), key=str)
     return cats, sorted(shared.items()), override_expectations(save), counts
 
 

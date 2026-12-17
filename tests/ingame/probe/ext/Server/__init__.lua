@@ -80,12 +80,14 @@ Hooks:Install('EntityFactory:CreateFromBlueprint', 1, function(p_HookCtx, p_Blue
 
 	if p_Parent ~= nil then
 		local s_Rod = Upper(p_Parent.instanceGuid)
+		local s_RodPartition = nil
+		pcall(function() s_RodPartition = Upper(p_Parent.partition.guid) end)
 		local s_RodList = m_ByRod[s_Rod]
 		if s_RodList == nil then
 			s_RodList = {}
 			m_ByRod[s_Rod] = s_RodList
 		end
-		s_RodList[#s_RodList + 1] = { x, y, z, s_BpPartition }
+		s_RodList[#s_RodList + 1] = { x, y, z, s_BpPartition, s_RodPartition }
 	end
 end)
 
@@ -134,11 +136,33 @@ local function CheckPlacedByRod(p_Category, p_Entries)
 	Report(p_Category, #p_Entries, s_Found, s_Misses, s_Types)
 end
 
+local function CountNear(p_List, x, y, z)
+	local s_Count = 0
+
+	for _, l_P in ipairs(p_List or {}) do
+		if math.abs(l_P[1] - x) <= TOLERANCE and math.abs(l_P[2] - y) <= TOLERANCE and math.abs(l_P[3] - z) <= TOLERANCE then
+			s_Count = s_Count + 1
+		end
+	end
+
+	return s_Count
+end
+
 local function CheckPlacedByBlueprint(p_Category, p_Entries)
 	local s_Found, s_Misses, s_Types = 0, {}, {}
+	local s_Doubled, s_SaveDoubled, s_Seen = 0, 0, {}
 
 	for _, l_E in ipairs(p_Entries) do
 		local s_List = m_ByBp[l_E[1]]
+		local s_Key = string.format('%s %.1f %.1f %.1f', l_E[1], l_E[2], l_E[3], l_E[4])
+		local s_Want = (s_Seen[s_Key] or 0) + 1   -- the save itself can hold two of a blueprint at one spot
+		s_Seen[s_Key] = s_Want
+
+		if s_Want > 1 then
+			s_SaveDoubled = s_SaveDoubled + 1
+		elseif CountNear(s_List, l_E[2], l_E[3], l_E[4]) > 1 then
+			s_Doubled = s_Doubled + 1
+		end
 
 		if Near(s_List, l_E[2], l_E[3], l_E[4]) then
 			s_Found = s_Found + 1
@@ -150,21 +174,39 @@ local function CheckPlacedByBlueprint(p_Category, p_Entries)
 	end
 
 	Report(p_Category, #p_Entries, s_Found, s_Misses, s_Types)
+	-- the same blueprint built twice at one saved spot (and the save does not ask for that): a duplicate
+	Out(string.format('doubled level=%s category=%s count=%d save-doubled=%d', m_Key, p_Category, s_Doubled,
+		s_SaveDoubled))
 end
 
 local function CheckAbsent(p_Category, p_Entries)
 	-- "found" counts the originals that are correctly GONE, so found == expected is a pass in every category.
+	-- An entry is a rod guid, or {rod, partition[, x, y, z]}: only that partition's ReferenceObjectData counts
+	-- (another prefab can carry one with the same instance guid), and an instantiation where the edit placed
+	-- the object instead is the edit's own copy, not the original.
 	local s_Gone, s_Misses = 0, {}
 
-	for _, l_Rod in ipairs(p_Entries) do
-		local s_List = m_ByRod[l_Rod]
+	for _, l_Entry in ipairs(p_Entries) do
+		local l_Rod = type(l_Entry) == 'table' and l_Entry[1] or l_Entry
+		local s_Left = {}
 
-		if s_List == nil then
+		for _, l_P in ipairs(m_ByRod[l_Rod] or {}) do
+			local s_Other = type(l_Entry) == 'table' and l_P[5] ~= nil and l_Entry[2] ~= nil and l_P[5] ~= l_Entry[2]
+			local s_Edit = type(l_Entry) == 'table' and l_Entry[3] ~= nil and Near({ l_P }, l_Entry[3], l_Entry[4], l_Entry[5])
+			if not s_Other and not s_Edit then
+				s_Left[#s_Left + 1] = l_P
+			end
+		end
+
+		if #s_Left == 0 then
 			s_Gone = s_Gone + 1
 		else
-			local s_P = s_List[1]
-			s_Misses[#s_Misses + 1] = string.format('rod=%s still instantiated %d time(s), first at (%.2f,%.2f,%.2f)', l_Rod,
-				#s_List, s_P[1], s_P[2], s_P[3])
+			local s_At = {}
+			for l_Index = 1, math.min(#s_Left, 4) do
+				s_At[#s_At + 1] = string.format('(%.2f,%.2f,%.2f)', s_Left[l_Index][1], s_Left[l_Index][2], s_Left[l_Index][3])
+			end
+			s_Misses[#s_Misses + 1] = string.format('rod=%s still instantiated %d time(s) at %s', l_Rod, #s_Left,
+				table.concat(s_At, ' '))
 		end
 	end
 
@@ -224,6 +266,16 @@ local function Evaluate()
 	Out(string.format('evaluate level=%s blueprints-instantiated=%d', m_Key, m_Created))
 
 	CheckPlacedByRod('custom', s_E.custom or {})
+
+	if s_E.customUnobserved and #s_E.customUnobserved > 0 then
+		local s_Types = {}
+		for _, l_E in ipairs(s_E.customUnobserved) do
+			s_Types[l_E[2]] = (s_Types[l_E[2]] or 0) + 1
+		end
+		for l_Type, l_Count in pairs(s_Types) do
+			Out(string.format('unobserved level=%s category=custom type=%s count=%d', m_Key, l_Type, l_Count))
+		end
+	end
 	CheckPlacedByRod('vanilla-moved', s_E.vanillaMoved or {})
 	CheckPlacedByRod('vanilla-prefab-child-moved', s_E.prefabChildMoved or {})
 	CheckPlacedByBlueprint('custom-child', s_E.customChild or {})

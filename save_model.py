@@ -196,22 +196,42 @@ def child_consistency(data, by_guid, tolerance=0.02):
 	return comparable, len(groups), inconsistent
 
 
-def restored_children(data, by_guid) -> set:
-	"""Custom children that lose their place to a level prefab edit, by guid key.
-
-	Moving or deleting a child of one of the level's prefabs excludes that child's ReferenceObjectData
-	in the prefab's partition, i.e. in EVERY instance of the prefab. A custom instance of the same
-	prefab (the mapper placed another one) would lose that child with it; the save holds where the
-	child is, so it is emitted as its own ReferenceObjectData instead (custom-child-restored)."""
-	excluded = set()
+def excluded_refs(data, by_guid) -> set:
+	"""(partition, instance) of every prefab child ReferenceObjectData a level prefab edit excludes."""
+	out = set()
 	for obj in data:
 		if classify(obj, by_guid) in (PREFAB_CHILD_MOVED, PREFAB_CHILD_DELETED):
 			ref = original_ref(obj)
 			if ref:
-				excluded.add((guid_key(ref['partitionGuid']), guid_key(ref['instanceGuid'])))
-	out = set()
+				out.add((guid_key(ref['partitionGuid']), guid_key(ref['instanceGuid'])))
+	return out
+
+
+def lost_to_exclusion(obj, by_guid, excluded) -> bool:
+	"""A custom child the engine no longer builds because its ReferenceObjectData is excluded.
+
+	Moving or deleting a child of one of the level's prefabs excludes that child's ReferenceObjectData in
+	the prefab's partition, i.e. in EVERY instance of that blueprint, custom ones included. Only an
+	instance of that very blueprint loses it: a different prefab (RealityMod's MEC_House_Medium_04_Prefab
+	next to the level's ..._nongroupable_autogen) carries ReferenceObjectData with the SAME instance guids
+	in its own partition, which nothing excludes, and MapEditor still records the level partition as the
+	child's originalRef. So the parent's blueprint partition decides, not the originalRef alone (measured
+	on XP1_001: 10 children lost, 19 that a guid-only rule would have built twice)."""
+	ref = original_ref(obj)
+	if not ref or (guid_key(ref['partitionGuid']), guid_key(ref['instanceGuid'])) not in excluded:
+		return False
+	parent = by_guid.get(parent_guid(obj)) or {}
+	return guid_key((parent.get('blueprintCtrRef') or {}).get('partitionGuid')) == guid_key(ref['partitionGuid'])
+
+
+def restored_children(data, by_guid) -> set:
+	"""Custom children lost to a level prefab edit (lost_to_exclusion), by guid key: the save holds where each
+	one is, so it is emitted as its own ReferenceObjectData instead (custom-child-restored)."""
+	excluded = excluded_refs(data, by_guid)
 	if not excluded:
-		return out
+		return set()
+	return {guid_key(obj['guid']) for obj in data
+			if classify(obj, by_guid) == CUSTOM_CHILD and lost_to_exclusion(obj, by_guid, excluded)}
 	for obj in data:
 		if classify(obj, by_guid) == CUSTOM_CHILD:
 			ref = original_ref(obj)

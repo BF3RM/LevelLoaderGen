@@ -123,7 +123,7 @@ def check_save(save, intermediate, mod_dir):
 				seen.add(parent)
 				parent = sm.parent_guid(by_guid[parent])
 			why = None if parent in rods and guid not in rods else 'parent %s not built' % parent
-			if why is None and original_key in excluded:
+			if why is None and sm.lost_to_exclusion(obj, by_guid, excluded):
 				# its prefab carries it through a ReferenceObjectData the level loader excludes
 				why = 'its prefab child ReferenceObjectData is excluded'
 			count(category, why is None, guid, why)
@@ -201,7 +201,7 @@ def markdown(results):
 		sm.PREFAB_CHILD_DELETED: 'as vanilla-deleted, for a child of one of the level\'s prefabs',
 		sm.CUSTOM_CHILD: 'its parent prefab\'s ReferenceObjectData is built (that instantiates it) and the child is '
 						 'not built a second time',
-		sm.CUSTOM_CHILD_RESTORED: 'a custom prefab\'s child whose ReferenceObjectData in the prefab is excluded for '
+		sm.CUSTOM_CHILD_RESTORED: 'a custom instance\'s child whose ReferenceObjectData in that same prefab is excluded for '
 								  'another instance (a moved or deleted level prefab child): its own ReferenceObjectData '
 								  'at its transform',
 		sm.CUSTOM_CHILD_ORPHAN: 'not built: ' + sm.INTENTIONALLY_ABSENT[sm.CUSTOM_CHILD_ORPHAN],

@@ -49,5 +49,32 @@ check(warned, 'second level warns')
 Terrain.OnLevelDestroy()
 check(reverts == 1, 'nothing to revert when nothing was applied')
 
+-- client: the server's word comes on Player:Authenticated, before the client has loaded the level
+package.loaded['Terrain'] = nil
+SharedUtils = { IsServerModule = function() return false end }
+local netSubs = {}
+NetEvents = { Subscribe = function(_, name, fn) netSubs[name] = fn end }
+subscriptions, printed, applied = {}, {}, {}
+local Client = require 'Terrain'
+local function warnings()
+	local n = 0
+	for _, line in ipairs(printed) do
+		if line:find('WARNING') then n = n + 1 end
+	end
+	return n
+end
+netSubs['LevelLoader:TerrainLive'](true)                   -- before the client's own load
+check(warnings() == 0, 'client: no verdict before its own level has loaded')
+Client.OnLoadResources({ strokes[1] }, 'MP_001 ConquestLarge0')
+subscriptions['Level:Loaded']()
+check(select(1, Client.State()) and warnings() == 0, 'client: applied like the server, no warning')
+subscriptions['Level:Destroy']()
+Client.OnLevelDestroy()                                    -- __init__.lua does this on Level:Destroy
+netSubs['LevelLoader:TerrainLive'](false)
+subscriptions['Level:Loaded']()
+check(warnings() == 0, 'client: nothing live on either side: no warning')
+netSubs['LevelLoader:TerrainLive'](true)
+check(warnings() == 1, 'client: server live, client not, after the load: warned once')
+
 io.write(failures == 0 and 'terrain: ok\n' or ('terrain: ' .. failures .. ' failure(s)\n'))
 os.exit(failures == 0 and 0 or 1)
