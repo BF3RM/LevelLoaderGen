@@ -103,4 +103,4 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
-      - run: diff sha256-linux/sha256-linux.txt sha256-windows/sha256-windows.txt && cat sha256-linux/sha256-linux.txt
+      - run: diff --strip-trailing-cr sha256-linux/sha256-linux.txt sha256-windows/sha256-windows.txt && cat sha256-linux/sha256-linux.txt
