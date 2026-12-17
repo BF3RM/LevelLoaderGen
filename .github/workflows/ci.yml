@@ -61,6 +61,14 @@ jobs:
       - name: In-engine test case builds
         run: python tests/ingame/make_testcase.py --save tests/fixtures/in/map_saves/MP_001_Synthetic.json --out build/case
 
+      - name: Checksums
+        run: cd build/mods && find . -type f | sort | xargs sha256sum > ../../sha256-linux.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sha256-linux
+          path: sha256-linux.txt
+
   windows:
     # The path most mappers use (bin/levelloader-gen.bat). Same pinned Rime, built from source.
     runs-on: windows-latest
@@ -81,3 +89,18 @@ jobs:
           cp -r tests/fixtures/in build/in
           cd build && python ../generate.py -i in -o mods --rimepath ../rime ci-levelloader 0.0.0-ci
           python ../report.py -i in -m mods/ci-levelloader --intermediate intermediate
+      - name: Checksums
+        shell: bash
+        run: cd build/mods && find . -type f | sort | xargs sha256sum > ../../sha256-windows.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sha256-windows
+          path: sha256-windows.txt
+
+  same-bytes:
+    # A level built on Windows and one built on Linux from the same saves must be the same files.
+    needs: [linux, windows]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+      - run: diff sha256-linux/sha256-linux.txt sha256-windows/sha256-windows.txt && cat sha256-linux/sha256-linux.txt
