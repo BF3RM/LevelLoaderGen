@@ -65,7 +65,7 @@ Hooks:Install('EntityFactory:CreateFromBlueprint', 1, function(p_HookCtx, p_Blue
 	local s_BpGuid = Upper(p_Blueprint.instanceGuid)
 	local s_BpPartition = nil
 
-	pcall(function() s_BpPartition = Upper(p_Blueprint.partition.guid) end)
+	pcall(function() s_BpPartition = Upper(p_Blueprint.partitionGuid) end)
 
 	-- Runtime blueprints need not have an instance GUID. They cannot be indexed by blueprint,
 	-- but their parent ROD (when named) is still useful evidence.
@@ -86,7 +86,7 @@ Hooks:Install('EntityFactory:CreateFromBlueprint', 1, function(p_HookCtx, p_Blue
 		local s_Rod = Upper(p_Parent.instanceGuid)
 		if s_Rod == nil then return end
 		local s_RodPartition = nil
-		pcall(function() s_RodPartition = Upper(p_Parent.partition.guid) end)
+		pcall(function() s_RodPartition = Upper(p_Parent.partitionGuid) end)
 		local s_RodList = m_ByRod[s_Rod]
 		if s_RodList == nil then
 			s_RodList = {}
