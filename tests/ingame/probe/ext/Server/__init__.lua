@@ -52,6 +52,51 @@ local function Near(p_List, x, y, z)
 	return nil
 end
 
+-- Partition GUIDs, recorded as partitions load. The creation hook must not read `.partition` on the
+-- blueprint or parent it is handed: doing that made the CLIENT die at the next map change (read fault
+-- in lua.dll ~10-17 s into the next load), and `partitionGuid` does not exist in the shipped build (nil).
+-- Plain strings only: nothing here holds an engine object past the event.
+local m_PartitionOf = {}      -- primary instance guid (a blueprint) -> partition guid
+local m_RodPartition = {}     -- ReferenceObjectData guid -> partition guid, false when several partitions hold it
+
+Events:Subscribe('Partition:Loaded', function(p_Partition)
+	pcall(function()
+		local s_Partition = Upper(p_Partition.guid)
+		local s_Primary = p_Partition.primaryInstance
+
+		if s_Partition == nil or s_Primary == nil then
+			return
+		end
+
+		local s_PrimaryGuid = Upper(s_Primary.instanceGuid)
+
+		if s_PrimaryGuid ~= nil then
+			m_PartitionOf[s_PrimaryGuid] = s_Partition
+		end
+
+		-- RODs live in levels, sub-worlds and prefabs, all of them Blueprints (LevelData included)
+		if not s_Primary:Is('Blueprint') then
+			return
+		end
+
+		for _, l_Instance in ipairs(p_Partition.instances) do
+			if l_Instance:Is('ReferenceObjectData') then
+				local s_Rod = Upper(l_Instance.instanceGuid)
+
+				if s_Rod ~= nil then
+					local s_Was = m_RodPartition[s_Rod]
+
+					if s_Was == nil then
+						m_RodPartition[s_Rod] = s_Partition
+					elseif s_Was ~= s_Partition then
+						m_RodPartition[s_Rod] = false
+					end
+				end
+			end
+		end
+	end)
+end)
+
 local function Reset()
 	m_ByRod, m_ByBp, m_PartitionCount = {}, {}, {}
 	m_Created = 0
@@ -65,7 +110,9 @@ Hooks:Install('EntityFactory:CreateFromBlueprint', 1, function(p_HookCtx, p_Blue
 	local s_BpGuid = Upper(p_Blueprint.instanceGuid)
 	local s_BpPartition = nil
 
-	pcall(function() s_BpPartition = Upper(p_Blueprint.partitionGuid) end)
+	if s_BpGuid ~= nil then
+		s_BpPartition = m_PartitionOf[s_BpGuid]
+	end
 
 	-- Runtime blueprints need not have an instance GUID. They cannot be indexed by blueprint,
 	-- but their parent ROD (when named) is still useful evidence.
@@ -86,7 +133,9 @@ Hooks:Install('EntityFactory:CreateFromBlueprint', 1, function(p_HookCtx, p_Blue
 		local s_Rod = Upper(p_Parent.instanceGuid)
 		if s_Rod == nil then return end
 		local s_RodPartition = nil
-		pcall(function() s_RodPartition = Upper(p_Parent.partitionGuid) end)
+		-- a guid that several partitions hold (a prefab and the generator's clone of it) stays unattributed
+		-- (false): reading the parent's own .partition here also kills the client at the next map change
+		s_RodPartition = m_RodPartition[s_Rod]
 		local s_RodList = m_ByRod[s_Rod]
 		if s_RodList == nil then
 			s_RodList = {}
@@ -194,13 +243,23 @@ local function CheckAbsent(p_Category, p_Entries)
 	for _, l_Entry in ipairs(p_Entries) do
 		local l_Rod = type(l_Entry) == 'table' and l_Entry[1] or l_Entry
 		local s_Left = {}
+		local s_Unattributed = 0
 
 		for _, l_P in ipairs(m_ByRod[l_Rod] or {}) do
-			local s_Other = type(l_Entry) == 'table' and l_P[5] ~= nil and l_Entry[2] ~= nil and l_P[5] ~= l_Entry[2]
+			local s_Other = type(l_Entry) == 'table' and l_P[5] and l_Entry[2] ~= nil and l_P[5] ~= l_Entry[2]
 			local s_Edit = type(l_Entry) == 'table' and l_Entry[3] ~= nil and Near({ l_P }, l_Entry[3], l_Entry[4], l_Entry[5])
 			if not s_Other and not s_Edit then
-				s_Left[#s_Left + 1] = l_P
+				if l_P[5] == false and type(l_Entry) == 'table' and l_Entry[2] ~= nil then
+					s_Unattributed = s_Unattributed + 1
+				else
+					s_Left[#s_Left + 1] = l_P
+				end
 			end
+		end
+
+		if s_Unattributed > 0 then
+			Out(string.format('unattributed level=%s category=%s rod=%s partition=%s instantiations=%d', m_Key, p_Category,
+				l_Rod, tostring(l_Entry[2]), s_Unattributed))
 		end
 
 		if #s_Left == 0 then

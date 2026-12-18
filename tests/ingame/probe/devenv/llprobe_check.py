@@ -25,6 +25,9 @@ LINE = re.compile(r'\[LLPROBE\] (.*)$')
 KV = re.compile(r'([\w-]+)=(\S+)')
 TERRAIN_TOLERANCE = 0.5     # a site passes when the measured raise is within 50% of the stroke's delta
 TERRAIN_HEIGHT_TOLERANCE = 0.05   # m: a point's height against the height the editor's server measured
+# (level, realm, site) of terrain points the CONTROL boot could not measure either: an object stands over
+# the spot in the unmodified game, so no build can be judged there (filled from --error-baseline in main)
+CONTROL_COVERED = set()
 LEVEL_TIMEOUT = 900         # game s for a level to load and the probe to report
 CLIENT_TIMEOUT = int(os.environ.get('LLPROBE_CLIENT_TIMEOUT', '600'))
 # game s after the server's report for the client's terrain lines: a client's first load of a new level
@@ -128,6 +131,12 @@ def evaluate(key, block, client_lines, results):
         elif line.startswith('miss ') or line.startswith('misstypes '):
             summary['misses'].append(line)
             print('       ' + line, flush=True)
+        elif line.startswith('unattributed '):
+            summary.setdefault('unattributed', []).append(kv)
+            print('[check] INFO %s %s rod %s: %s instantiation(s) not attributable to partition %s (a prefab and '
+                  'its clone hold that guid; the probe cannot read a parent\'s partition without killing the '
+                  'client), not counted' % (key, kv.get('category'), kv.get('rod'), kv.get('instantiations'),
+                                          kv.get('partition')), flush=True)
         elif line.startswith('override '):
             summary['overrides'].append(kv)
         elif line.startswith('shared-prefab '):
@@ -145,6 +154,13 @@ def evaluate(key, block, client_lines, results):
             height = num(kv['want-height'])
             passed = centre is not None and abs(centre - height) <= TERRAIN_HEIGHT_TOLERANCE
             summary['terrain'].append(kv)
+            if (not passed and centre is None and str(kv.get('kind', '')).startswith('object')
+                    and (key, kv.get('realm'), kv.get('site')) in CONTROL_COVERED):
+                kv['notMeasurable'] = True
+                print('[check] INFO %s terrain %s point %s not measurable: %s stands over it in the control boot '
+                      'too (no terrain under the ray), want %.3f' % (key, kv.get('realm'), kv.get('site'),
+                                                                    kv.get('kind'), height), flush=True)
+                continue
             report(passed, 'terrain %s point %s: ground at %s m (%s), want %.3f' % (
                 kv.get('realm'), kv.get('site'), kv.get('centre'), kv.get('kind'), height))
             continue
@@ -184,6 +200,13 @@ def main():
             if m:
                 found = m.group(1)
         return found
+
+    if args.error_baseline and os.path.isfile(args.error_baseline):
+        with open(args.error_baseline) as f:
+            for level, result in json.load(f).items():
+                for point in (result.get('terrain') or []) if isinstance(result, dict) else []:
+                    if num(point.get('centre')) is None and str(point.get('kind', '')).startswith('object'):
+                        CONTROL_COVERED.add((level, point.get('realm'), point.get('site')))
 
     try:
         current = clock.wait_until(current_level, LEVEL_TIMEOUT, poll=2.0, what='the probe reporting any level')
