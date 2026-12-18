@@ -17,8 +17,12 @@
 ---
 ---  * a server shows a level's terrain edits only when that level is the first one it loads after
 ---    starting, and a client only when it is the first level it loads after launching;
----  * every edit is reverted in Level:Destroy (where RevertAll still works on the first level), so one
----    map's terrain can never be carried onto the next map;
+---  * nothing is reverted in Level:Destroy. RevertAll there makes the dying level's heightfield write
+---    its saved tile baselines back while the level is being torn down: the client (and sometimes the
+---    server) then died ~5-17 s into the NEXT map's load (read fault in lua.dll as VU unloads the
+---    mods), on every map change away from a level with strokes. Bisected on XP1_002 -> XP1_001 under
+---    RealityMod: no strokes, or strokes without that revert, survive; strokes with it die. Measured
+---    the same way, the edit did not reappear on the next map (XP1_001 at the stroke's spot: no raise);
 ---  * the server tells each client whether its own terrain is edited, and a client whose edits took
 ---    while the server's did not reverts them: a player standing on ground the server does not have
 ---    would be corrected (rubber-banded) by the server all round. The opposite case (server edited,
@@ -132,7 +136,8 @@ function Terrain.OnLoadResources(p_Strokes, p_LevelLabel)
 end
 
 function Terrain.OnLevelDestroy()
-	RevertApplied()
+	-- No engine call here: see the header (a RevertAll during Level:Destroy kills the next level's load).
+	m_Applied = {}
 	m_Live = false
 	m_Strokes = 0
 end

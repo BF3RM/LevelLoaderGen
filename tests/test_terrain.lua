@@ -34,7 +34,7 @@ local live, count, loads = Terrain.State()
 check(live and count == 3 and loads == 1, 'state after first level')
 
 Terrain.OnLevelDestroy()
-check(reverts == 1, 'reverted at level destroy, so nothing carries to the next map')
+check(reverts == 0, 'no engine call at level destroy (a RevertAll there kills the next level load)')
 
 Terrain.OnLoadResources(strokes, 'MP_001 ConquestLarge0')
 check(#applied == 3, 'second level applies nothing (engine limit)')
@@ -47,7 +47,7 @@ end
 check(warned, 'second level warns')
 
 Terrain.OnLevelDestroy()
-check(reverts == 1, 'nothing to revert when nothing was applied')
+check(reverts == 0, 'still no engine call at the second destroy')
 
 -- client: the server's word comes on Player:Authenticated, before the client has loaded the level
 package.loaded['Terrain'] = nil

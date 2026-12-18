@@ -232,8 +232,7 @@ end)
 
 -- Remove all DataContainer references and reset vars
 Events:Subscribe('Level:Destroy', function()
-	-- Take this level's terrain edits back out while that still works (the first level's destroy),
-	-- or the engine carries them onto whatever map comes next. See Terrain.lua.
+	-- Forget this level's terrain edit ids; no engine call during the destroy (see Terrain.lua).
 	Terrain.OnLevelDestroy()
 
 	-- TODO: remove all custom objects from level registry and leveldata if next round is
