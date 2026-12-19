@@ -154,6 +154,12 @@ r = load_level('{ "xp5_002/conquestlarge0": ["levels/xp5_002/tdm"] }')
 check(r.level ~= nil and r.count == 1, 'a sub-world the level does not reference: in the LevelData')
 check(warned_since(before, 'references no sub%-world'), 'with a warning')
 
+-- Nesting decisions are logged even with LOGGER_ENABLED false (the shipped default), so a server log shows them
+before = #printed
+r = load_level('{ "xp5_002/conquestlarge0": ["levels/xp5_002/conquest", "levels/xp5_002/cql"] }')
+check(warned_since(before, '^%[LevelLoader%] nest: levels/xp5_002/conquest references levels/xp5_002/cql$'), 'each link check is logged')
+check(warned_since(before, '^%[LevelLoader%] nest: added CustomLevels/XP5_002/ConquestLarge0 %(SWROD .-%) to levels/xp5_002/cql'), 'the patched partition and the SWROD are logged')
+
 if failures > 0 then
 	os.exit(1)
 end

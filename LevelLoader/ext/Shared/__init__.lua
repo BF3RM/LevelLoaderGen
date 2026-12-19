@@ -16,6 +16,12 @@ local print = function(p_Message, p_IsWarning)
 	end
 end
 
+-- Where the custom level is nested decides what it can see, so every nesting decision reaches the log,
+-- whatever LOGGER_ENABLED says.
+local function report(p_Message)
+	_G.print('[LevelLoader] nest: ' .. p_Message)
+end
+
 ---@type table?
 local m_LevelRODMap = {}
 -- The sub-worlds (partition names, lower case) from the LevelData down to the one the custom level's sub-world
@@ -251,7 +257,8 @@ local function _PatchLevel(p_Data, p_LevelName)
 	s_Data.linkConnections:add(s_LinkConnection)
 	s_Data.objects:add(s_SWROD)
 	m_Patched = true
-	print('Patched ' .. tostring(s_Partition.name))
+	report('added ' .. s_SWROD.bundleName .. ' (SWROD ' .. tostring(s_SWROD.instanceGuid) .. ') to ' .. tostring(s_Partition.name)
+		.. ', now ' .. #s_Data.objects .. ' objects')
 end
 
 ---Patches @p_Data once the blueprints it references lazily have loaded.
@@ -310,15 +317,18 @@ Events:Subscribe('Partition:Loaded', function(p_Partition)
 	if s_Name == s_LevelName:lower() then
 		local s_LevelData = LevelData(p_Partition.primaryInstance)
 
+		report('level ' .. s_Name .. ', chain ' .. (m_Chain and table.concat(m_Chain, ' > ') or '(none)'))
+
 		if m_Chain ~= nil and not _References(s_LevelData, m_Chain[1]) then
 			print('The level references no sub-world ' .. m_Chain[1] .. '; nesting the custom level in the level itself', true)
 			m_Chain = nil
 		end
 
 		if m_Chain == nil then
-			print('Patching level')
+			report('patching the level ' .. s_Name)
 			_PatchWhenLoaded(s_LevelData, s_LevelName)
 		else
+			report(s_Name .. ' references ' .. m_Chain[1])
 			m_Reached = 1
 		end
 	elseif m_Chain ~= nil and m_Reached > 0 and s_Name == m_Chain[m_Reached] then
@@ -326,10 +336,11 @@ Events:Subscribe('Partition:Loaded', function(p_Partition)
 		local s_Next = m_Chain[m_Reached + 1]
 
 		if s_Next == nil then
-			print('Patching sub-world ' .. s_Name)
+			report('patching sub-world ' .. s_Name .. ', the end of the chain')
 			_PatchWhenLoaded(s_Data, s_LevelName)
 			m_Chain = nil
 		elseif _References(s_Data, s_Next) then
+			report(s_Name .. ' references ' .. s_Next)
 			m_Reached = m_Reached + 1
 		else
 			print('Sub-world ' .. s_Name .. ' references no sub-world ' .. s_Next .. '; nesting the custom level in ' .. s_Name, true)
