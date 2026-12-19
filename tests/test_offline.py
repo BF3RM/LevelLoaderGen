@@ -227,6 +227,25 @@ class SubWorldParents(unittest.TestCase):
 
 
 
+class ContentRegistry(unittest.TestCase):
+    def test_carried_entries_are_listed_once(self):
+        ebx = ebx_json.create_initial_partition_struct('CustomLevels/XP5_002/Main', 'CustomLevels/XP5_002/ConquestLarge0')
+        swd = ebx['Instances'][ebx['PrimaryInstanceGuid']]
+        rc = ebx['Instances'][swd['RegistryContainer']['InstanceGuid']]
+        blueprints = len(rc['BlueprintRegistry'])
+        wreck = {'RegistryContainer.EntityRegistry': [{'PartitionGuid': '2d37f1e5-0ca2-11de-82e0-aced01fd4b56',
+                                                       'InstanceGuid': '2d37f1e7-0ca2-11de-82e0-aced01fd4b56'}],
+                 'RegistryContainer.BlueprintRegistry': [{'PartitionGuid': '2d37f1e5-0ca2-11de-82e0-aced01fd4b56',
+                                                          'InstanceGuid': '2d37f1e6-0ca2-11de-82e0-aced01fd4b56'}]}
+        self.assertEqual(ebx_json.add_content_registry(ebx, wreck), 2)
+        self.assertEqual(rc['EntityRegistry'], wreck['RegistryContainer.EntityRegistry'])
+        self.assertEqual(len(rc['BlueprintRegistry']), blueprints + 1)
+        # upper case is the same entry: nothing is listed twice
+        again = {k: [{g: x.upper() for g, x in r.items()} for r in v] for k, v in wreck.items()}
+        self.assertEqual(ebx_json.add_content_registry(ebx, again), 0)
+        self.assertEqual(len(rc['EntityRegistry']), 1)
+
+
 class InGameTestcase(unittest.TestCase):
     def test_boolean_override_is_expected_as_a_lua_boolean(self):
         sys.path.insert(0, os.path.join(HERE, 'ingame'))

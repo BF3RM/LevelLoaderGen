@@ -396,6 +396,30 @@ def save_subworld_parents_lua(parents: dict, out_dir: str):
 			f.write('return [[\n' + json.dumps(table, indent=1, sort_keys=True) + '\n]]')
 
 
+# Adds the registry entries the content a custom level carries needs (in/content_registry.json: "<Level>/<GameMode>"
+# -> {"RegistryContainer.<Kind>": [{PartitionGuid, InstanceGuid}]}, written by MapEditor's tools/content_mod.py) to its
+# sub-world's RegistryContainer. A client resolves the entities the server ghosts through the registries the level
+# and its sub-worlds list, and the content a custom level carries (a vehicle wreck from another game mode) is listed in
+# no other: XP3_Shield and XP5_002 ran on the server and every joining client exited 5 at deploy. A game sub-world lists
+# the same entries for the blueprints it ships. Entries already listed are not listed twice.
+def add_content_registry(ebx: dict, entries: dict) -> int:
+	swd = ebx['Instances'][ebx['PrimaryInstanceGuid']]
+	rc = ebx['Instances'][swd['RegistryContainer']['InstanceGuid']]
+	added = 0
+	for kind, refs in sorted(entries.items()):
+		field = kind.split('.')[-1]
+		listed = rc.setdefault(field, [])
+		have = {(str(r['PartitionGuid']).lower(), str(r['InstanceGuid']).lower()) for r in listed}
+		for ref in refs:
+			key = (str(ref['PartitionGuid']).lower(), str(ref['InstanceGuid']).lower())
+			if key in have:
+				continue
+			have.add(key)
+			listed.append({'PartitionGuid': ref['PartitionGuid'], 'InstanceGuid': ref['InstanceGuid']})
+			added += 1
+	return added
+
+
 # Save EBX in JSON files to be later compiled by Rime
 def save_ebx_json(ebx: dict, map_name: str, gamemode_name: str):
 	ebx_out_path = os.path.join(
@@ -509,6 +533,12 @@ def generate_ebx_json(in_dir: str, out_dir: str, allow_drops: bool = False):
 
 	bundles_lua_map = {}
 
+	content_registry_path = os.path.join(in_dir, 'content_registry.json')
+	content_registry = {}
+	if os.path.exists(content_registry_path):
+		with open(content_registry_path, 'r') as f:
+			content_registry = {k.lower(): v for k, v in json.load(f).items()}
+
 	# Remove intermediate folder
 	if os.path.exists(os.path.join(os.getcwd(), INTERMEDIATE_FOLDER_NAME)):
 		shutil.rmtree(os.path.join(os.getcwd(), INTERMEDIATE_FOLDER_NAME))
@@ -573,6 +603,10 @@ def generate_ebx_json(in_dir: str, out_dir: str, allow_drops: bool = False):
 
 		ebx, vanilla_rods = process_save_file(json_save, world_part_data_name, variation_map,
 											  overrides, blueprint_wide, allow_drops, bundle_name=bundle_name)
+
+		carried = content_registry.get(level_key)
+		if carried:
+			print('Registering %d entr(ies) for the content %s/%s carries' % (add_content_registry(ebx, carried), map_name, gamemode_name))
 
 		ebx['Name'] = partition_name
 		swd = ebx['Instances'][ebx['PrimaryInstanceGuid']]
