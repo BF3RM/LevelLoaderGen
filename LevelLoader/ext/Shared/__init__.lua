@@ -2,6 +2,7 @@
 ---@field LOGGER_ENABLED boolean
 ---@field CLIENT_TIMEOUT number
 Config = require "__shared/Config"
+local Terrain = require "__shared/Terrain"
 
 BUNDLE_PREFIX = 'CustomLevels'
 
@@ -78,6 +79,30 @@ local function GetLevelRODMap(p_LevelName, p_GameModeName)
 	return s_LevelRODMap
 end
 
+---Terrain strokes for the level and gamemode, or nil when the save had none
+---@param p_LevelName string
+---@param p_GameModeName string
+---@return table|nil
+local function GetLevelTerrainStrokes(p_LevelName, p_GameModeName)
+	p_LevelName = p_LevelName:gsub(".*/", "")
+
+	local s_FileName = GetBundlePath(p_LevelName .. '/' .. p_GameModeName):gsub('/', '_')
+	local s_Ok, s_Json = pcall(require, '__shared/Levels/' .. p_LevelName .. '/' .. s_FileName .. '_Terrain')
+
+	if not s_Ok or not s_Json then
+		return nil
+	end
+
+	local s_Strokes = json.decode(s_Json)
+
+	if type(s_Strokes) ~= 'table' then
+		print('Could not decode the terrain strokes of ' .. s_FileName, true)
+		return nil
+	end
+
+	return s_Strokes
+end
+
 Hooks:Install('ResourceManager:LoadBundles', 100, function(p_Hook, p_Bundles, p_Compartment)
 	print(p_Compartment)
 	print(p_Bundles[1])
@@ -90,6 +115,8 @@ Events:Subscribe('Level:LoadResources', function(p_LevelName, p_GameMode, p_IsDe
 	local s_SuperBundleName = string.gsub(p_LevelName, 'Levels', BUNDLE_PREFIX)
 	print("MountSuperBundle: " .. s_SuperBundleName)
 	ResourceManager:MountSuperBundle(s_SuperBundleName)
+
+	Terrain.OnLoadResources(GetLevelTerrainStrokes(p_LevelName, p_GameMode), p_LevelName .. ' ' .. p_GameMode)
 
 	m_LevelRODMap = GetLevelRODMap(p_LevelName, p_GameMode)
 
@@ -205,6 +232,9 @@ end)
 
 -- Remove all DataContainer references and reset vars
 Events:Subscribe('Level:Destroy', function()
+	-- Forget this level's terrain edit ids; no engine call during the destroy (see Terrain.lua).
+	Terrain.OnLevelDestroy()
+
 	-- TODO: remove all custom objects from level registry and leveldata if next round is
 	-- the same map but a different save, once that is implemented. If it's a different map
 	-- there is no need to clear anything, as the leveldata will be unloaded and a new one loaded

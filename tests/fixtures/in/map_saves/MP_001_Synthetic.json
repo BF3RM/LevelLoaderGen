@@ -1,0 +1,616 @@
+{
+ "data": [
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-000000000001",
+    "name": "Synthetic/Blueprint_1",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000001",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000001",
+   "name": "Synthetic/Blueprint_1",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 1,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 10,
+     "y": 50,
+     "z": 10
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-000000000002",
+    "name": "Synthetic/Prefab",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000002",
+    "typeName": "SpatialPrefabBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000002",
+   "name": "Synthetic/Prefab",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 2,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 20,
+     "y": 50,
+     "z": 20
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-000000000002",
+    "name": "Synthetic/Prefab",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000002",
+    "typeName": "SpatialPrefabBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000003",
+   "name": "Synthetic/Prefab",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 3,
+   "transform": {
+    "forward": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "left": {
+     "x": 0,
+     "y": 0,
+     "z": -1.0
+    },
+    "trans": {
+     "x": 40,
+     "y": 50,
+     "z": 20
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-000000000003",
+    "name": "Synthetic/LightPrefab",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000003",
+    "typeName": "SpatialPrefabBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000004",
+   "name": "Synthetic/LightPrefab",
+   "origin": 2,
+   "overrides": {
+    ".objects.1.radius": {
+     "field": "objects",
+     "type": "GameObjectData",
+     "value": {
+      "field": "1",
+      "guid": "F1C70000-0000-0000-0000-000000000004",
+      "type": "GameObjectData",
+      "value": {
+       "field": "radius",
+       "oldValue": 5,
+       "type": "Float32",
+       "value": 12
+      }
+     }
+    }
+   },
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 4,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 60,
+     "y": 50,
+     "z": 20
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-000000000001",
+    "name": "Synthetic/Blueprint_1",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000001",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000005",
+   "isDeleted": true,
+   "name": "Synthetic/Blueprint_1",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 5,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 70,
+     "y": 50,
+     "z": 20
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000000A",
+    "name": "Synthetic/Blueprint_10",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000000A",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-00000000000A",
+   "name": "Synthetic/Blueprint_10",
+   "origin": 3,
+   "originalRef": {
+    "instanceGuid": "F1C70000-00D0-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000002",
+    "typeName": "ReferenceObjectData"
+   },
+   "parentData": {
+    "guid": "F1C70000-0000-0000-0000-000000000002",
+    "partitionGuid": "nil",
+    "primaryInstanceGuid": "F1C70000-0000-0000-0000-000000000002",
+    "typeName": "SpatialPrefabBlueprint"
+   },
+   "timeStamp": 10,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 21,
+     "y": 50,
+     "z": 20
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000000A",
+    "name": "Synthetic/Blueprint_10",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000000A",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-00000000000B",
+   "name": "Synthetic/Blueprint_10",
+   "origin": 3,
+   "originalRef": {
+    "instanceGuid": "F1C70000-00D0-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000002",
+    "typeName": "ReferenceObjectData"
+   },
+   "parentData": {
+    "guid": "F1C70000-0000-0000-0000-000000000003",
+    "partitionGuid": "nil",
+    "primaryInstanceGuid": "F1C70000-0000-0000-0000-000000000003",
+    "typeName": "SpatialPrefabBlueprint"
+   },
+   "timeStamp": 11,
+   "transform": {
+    "forward": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "left": {
+     "x": 0,
+     "y": 0,
+     "z": -1.0
+    },
+    "trans": {
+     "x": 40,
+     "y": 50,
+     "z": 19
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000000A",
+    "name": "Synthetic/Blueprint_10",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000000A",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-00000000000C",
+   "name": "Synthetic/Blueprint_10",
+   "origin": 3,
+   "originalRef": {
+    "instanceGuid": "F1C70000-00D0-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000002",
+    "typeName": "ReferenceObjectData"
+   },
+   "parentData": {
+    "guid": "F1C70000-0000-0000-0000-000000000063",
+    "partitionGuid": "nil",
+    "primaryInstanceGuid": "F1C70000-0000-0000-0000-000000000063",
+    "typeName": "SpatialPrefabBlueprint"
+   },
+   "timeStamp": 12,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-000000000014",
+    "name": "Synthetic/Blueprint_20",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000014",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000014",
+   "name": "Synthetic/Blueprint_20",
+   "origin": 1,
+   "originalRef": {
+    "instanceGuid": "F1C70000-00E0-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "typeName": "ReferenceObjectData"
+   },
+   "parentData": {
+    "guid": "F1C70000-00C0-0000-0000-000000000014",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00C1-0000-0000-000000000014",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 20,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 100,
+     "y": 50,
+     "z": 100
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-000000000015",
+    "name": "Synthetic/Blueprint_21",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000015",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000015",
+   "isDeleted": true,
+   "name": "Synthetic/Blueprint_21",
+   "origin": 1,
+   "originalRef": {
+    "instanceGuid": "F1C70000-00E0-0000-0000-000000000002",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "typeName": "ReferenceObjectData"
+   },
+   "parentData": {
+    "guid": "F1C70000-00C0-0000-0000-000000000015",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00C1-0000-0000-000000000015",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 21,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 110,
+     "y": 50,
+     "z": 100
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-000000000016",
+    "name": "Synthetic/Blueprint_22",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000016",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000016",
+   "name": "Synthetic/Blueprint_22",
+   "origin": 1,
+   "originalRef": {
+    "instanceGuid": "F1C70000-00E0-0000-0000-000000000003",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000007",
+    "typeName": "ReferenceObjectData"
+   },
+   "parentData": {
+    "guid": "F1C70000-00C0-0000-0000-000000000016",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000007",
+    "primaryInstanceGuid": "F1C70000-00C1-0000-0000-000000000016",
+    "typeName": "PrefabBlueprint"
+   },
+   "timeStamp": 22,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 120,
+     "y": 50,
+     "z": 100
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-000000000017",
+    "name": "Synthetic/Blueprint_23",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000017",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000017",
+   "isEnabled": false,
+   "name": "Synthetic/Blueprint_23",
+   "origin": 1,
+   "originalRef": {
+    "instanceGuid": "F1C70000-00E0-0000-0000-000000000004",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000008",
+    "typeName": "ReferenceObjectData"
+   },
+   "parentData": {
+    "guid": "F1C70000-00C0-0000-0000-000000000017",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000008",
+    "primaryInstanceGuid": "F1C70000-00C1-0000-0000-000000000017",
+    "typeName": "SpatialPrefabBlueprint"
+   },
+   "timeStamp": 23,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 130,
+     "y": 50,
+     "z": 100
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  }
+ ],
+ "ebx": [
+  {
+   "name": "CustomBlueprints/f1c70000-0000-0000-0000-000000000004",
+   "objectGuid": "F1C70000-0000-0000-0000-000000000004",
+   "partition": {
+    "$guid": "F1C70000-0000-0000-0000-000000000004",
+    "$instances": [
+     {
+      "$fields": {
+       "Name": {
+        "$type": "CString",
+        "$value": "Synthetic/LightPrefab"
+       },
+       "Objects": {
+        "$array": true,
+        "$ref": true,
+        "$type": "GameObjectData",
+        "$value": [
+         {
+          "$instanceGuid": "F1C70000-00F0-0000-0000-000000000001",
+          "$partitionGuid": "00000000-0000-0000-0000-000000000000"
+         }
+        ]
+       }
+      },
+      "$guid": "F1C70000-0000-0000-0000-000000000004",
+      "$type": "SpatialPrefabBlueprint"
+     },
+     {
+      "$fields": {
+       "Radius": {
+        "$type": "Float32",
+        "$value": 12
+       }
+      },
+      "$guid": "F1C70000-00F0-0000-0000-000000000001",
+      "$type": "PointLightEntityData"
+     }
+    ],
+    "$name": "CustomBlueprints/f1c70000-0000-0000-0000-000000000004",
+    "$primaryInstance": "F1C70000-0000-0000-0000-000000000004"
+   }
+  }
+ ],
+ "header": {
+  "gameModeName": "ConquestLarge0",
+  "mapName": "MP_001",
+  "projectName": "SYNTHETIC_A",
+  "requiredBundles": {},
+  "saveVersion": "0.1.3"
+ },
+ "terrainEdits": [
+  {
+   "author": "synthetic",
+   "dabs": "10,10,8,2;12,10,8,2",
+   "id": "s1",
+   "op": "raise"
+  },
+  {
+   "author": "synthetic",
+   "dabs": "-40.5,7.25,12,-1.5",
+   "id": "s2",
+   "op": "lower"
+  }
+ ]
+}

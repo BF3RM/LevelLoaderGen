@@ -1,0 +1,4 @@
+# Same bytes on every OS: the build copies these files into the generated mod, and a CRLF
+# checkout on Windows would make a Windows build differ from a Linux one.
+* text=auto eol=lf
+*.bat text eol=crlf
