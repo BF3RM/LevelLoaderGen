@@ -3,7 +3,7 @@
 --
 -- Levels/SubWorldParents.lua names, per level and mode, the sub-worlds from the LevelData down to a game-mode
 -- sub-world, each referencing the next (XP5_002: LevelData -> Conquest -> CQL). The custom level's
--- SubWorldReferenceObjectData goes into the last one and nowhere else; where a link is missing, into the deepest
+-- SubWorldReferenceObjectData goes into the first one (a client dies joining a deeper nesting) and nowhere else; where a link is missing, into the deepest
 -- one reached (or the LevelData) with a warning; without an entry into the LevelData as before. Never nowhere.
 local failures = 0
 local function check(cond, what)
@@ -124,8 +124,12 @@ end
 -- a ROD map file, so the loader treats the level as one of its own
 files['Levels/XP5_002/XP5_002_ConquestLarge0'] = '{}'
 
+local before = #printed
 local r = load_level('{ "xp5_002/conquestlarge0": ["levels/xp5_002/conquest", "levels/xp5_002/cql"] }')
-check(r.cql == 'CustomLevels/XP5_002/ConquestLarge0' and r.count == 1, 'nested at the end of the chain, CQL inside Conquest, and nowhere else')
+check(r.cq == 'CustomLevels/XP5_002/ConquestLarge0' and r.count == 1,
+	'a two-link chain nests no deeper than the sub-world the LevelData references (a client cannot join CQL), and nowhere else')
+check(r.cql == nil, 'never in CQL')
+check(warned_since(before, '^%[LevelLoader%] nest: chain levels/xp5_002/conquest > levels/xp5_002/cql is deeper'), 'the cut is logged')
 
 r = load_level('{ "xp5_002/conquestlarge0": ["levels/xp5_002/conquest"] }')
 check(r.cq ~= nil and r.count == 1, 'a one-link chain: in the sub-world the LevelData references')
@@ -133,15 +137,13 @@ check(r.cq ~= nil and r.count == 1, 'a one-link chain: in the sub-world the Leve
 r = load_level('{ "xp5_002/conquestlarge0": "levels/xp5_002/conquest" }')
 check(r.cq ~= nil and r.count == 1, 'a single name is a one-link chain')
 
-local before = #printed
+before = #printed
 r = load_level('{ "xp5_002/conquestlarge0": "levels/xp5_002/cql" }')
 check(r.level ~= nil and r.count == 1, 'CQL named as if the LevelData referenced it (the ebd53d9 table): in the LevelData')
 check(warned_since(before, 'references no sub%-world levels/xp5_002/cql'), 'with a warning')
 
-before = #printed
 r = load_level('{ "xp5_002/conquestlarge0": ["levels/xp5_002/conquest", "levels/xp5_002/tdm"] }')
-check(r.cq ~= nil and r.count == 1, 'a missing deeper link: in the deepest sub-world reached')
-check(warned_since(before, 'conquest references no sub%-world levels/xp5_002/tdm'), 'with a warning')
+check(r.cq ~= nil and r.count == 1, 'a deeper link that does not exist is cut like any other: in Conquest')
 
 r = load_level(nil)
 check(r.level == 'CustomLevels/XP5_002/ConquestLarge0' and r.count == 1, 'no table: in the LevelData, as before')
@@ -156,9 +158,9 @@ check(warned_since(before, 'references no sub%-world'), 'with a warning')
 
 -- Nesting decisions are logged even with LOGGER_ENABLED false (the shipped default), so a server log shows them
 before = #printed
-r = load_level('{ "xp5_002/conquestlarge0": ["levels/xp5_002/conquest", "levels/xp5_002/cql"] }')
-check(warned_since(before, '^%[LevelLoader%] nest: levels/xp5_002/conquest references levels/xp5_002/cql$'), 'each link check is logged')
-check(warned_since(before, '^%[LevelLoader%] nest: added CustomLevels/XP5_002/ConquestLarge0 %(SWROD .-%) to levels/xp5_002/cql'), 'the patched partition and the SWROD are logged')
+r = load_level('{ "xp5_002/conquestlarge0": ["levels/xp5_002/conquest"] }')
+check(warned_since(before, '^%[LevelLoader%] nest: levels/xp5_002/xp5_002 references levels/xp5_002/conquest$'), 'each link check is logged')
+check(warned_since(before, '^%[LevelLoader%] nest: added CustomLevels/XP5_002/ConquestLarge0 %(SWROD .-%) to levels/xp5_002/conquest'), 'the patched partition and the SWROD are logged')
 
 if failures > 0 then
 	os.exit(1)

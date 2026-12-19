@@ -117,7 +117,8 @@ end
 
 ---The sub-worlds the custom level of @p_LevelName / @p_GameModeName is nested under, from the optional
 ---Levels/SubWorldParents.lua (json: "<level>/<gamemode>" -> the sub-worlds' partition names from the LevelData
----down, each referencing the next; a single name for a sub-world the LevelData references itself), or nil.
+---down, each referencing the next; a single name for a sub-world the LevelData references itself), or nil. Only
+---the first is used: the custom level goes no deeper than the sub-world the LevelData references.
 ---
 ---A sub-world loads into a compartment of its own, a child of the compartment of the sub-world that references
 ---it, and resolves references only up that chain. Nested under the LevelData, the custom level sees the level's
@@ -146,13 +147,15 @@ local function GetSubWorldChain(p_LevelName, p_GameModeName)
 		return nil
 	end
 
-	local s_Chain = {}
-
-	for l_Index, l_Name in ipairs(s_Entry) do
-		s_Chain[l_Index] = tostring(l_Name):lower()
+	-- Only the game-mode sub-world the LevelData references itself: a custom level nested a level deeper (XP3_Shield
+	-- CONQUEST > ConquestLarge0, XP5_002 Conquest > CQL) loads on the server, but a client dies creating the first
+	-- networked reference object as it joins. Nested one level, as the game nests its own sub-worlds, clients load.
+	if #s_Entry > 1 then
+		report('chain ' .. table.concat(s_Entry, ' > ') .. ' is deeper than the game-mode sub-world the level references;'
+			.. ' nesting in ' .. tostring(s_Entry[1]):lower() .. ' (a client cannot join a deeper nesting)')
 	end
 
-	return s_Chain
+	return { tostring(s_Entry[1]):lower() }
 end
 
 Hooks:Install('ResourceManager:LoadBundles', 100, function(p_Hook, p_Bundles, p_Compartment)
