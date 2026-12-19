@@ -1,9 +1,10 @@
 -- Where the loader nests the custom level, against stubs of the VEXT globals it uses:
 -- lua5.4 tests/test_nesting.lua (run from the repo root)
 --
--- Levels/SubWorldParents.lua names a game-mode sub-world per level and mode: the custom level's
--- SubWorldReferenceObjectData goes into that sub-world (when the LevelData references it) and not into the
--- LevelData; without an entry, or when the LevelData does not reference it, into the LevelData as before.
+-- Levels/SubWorldParents.lua names, per level and mode, the sub-worlds from the LevelData down to a game-mode
+-- sub-world, each referencing the next (XP5_002: LevelData -> Conquest -> CQL). The custom level's
+-- SubWorldReferenceObjectData goes into the last one and nowhere else; where a link is missing, into the deepest
+-- one reached (or the LevelData) with a warning; without an entry into the LevelData as before. Never nowhere.
 local failures = 0
 local function check(cond, what)
 	if not cond then
@@ -28,9 +29,10 @@ NetEvents = { SendTo = function() end, Broadcast = function() end, Subscribe = f
 TerrainEditing = { ApplyHeightEdit = function() return 1 end, RevertAll = function() end }
 StreamRealm = { StreamRealm_Both = 0 }
 json = { decode = function(s)
-	local t = {}
-	for k, v in s:gmatch('"([^"]+)"%s*:%s*"([^"]+)"') do t[k] = v end
-	return t
+	-- enough json for these tables: objects of strings and arrays of strings
+	local lua = s:gsub('%[%s*"', '{"'):gsub('"%s*%]', '"}'):gsub('%[%s*%]', '{}'):gsub('"([^"]+)"%s*:', '["%1"]=')
+	local fn = load('return ' .. lua)
+	return fn and fn() or nil
 end }
 Guid = function(s) return s end
 LinearTransform = function() return {} end
@@ -91,42 +93,66 @@ local function custom(w)
 	end
 end
 
+-- XP5_002 as the game ships it: the LevelData references Conquest (and DM), Conquest's SubWorldData references CQL
 local function load_level(parents)
 	files['Levels/SubWorldParents'] = parents
 	package.loaded['__shared/Levels/SubWorldParents'] = nil
 	fire('Level:LoadResources', level, mode, true)
-	local cq, cql = swrod('Levels/XP5_002/Conquest'), swrod('Levels/XP5_002/CQL')
-	local levelData = world('levels/xp5_002/xp5_002', { cq, cql })
 	local cqlData = world('levels/xp5_002/cql', {})
-	local cqData = world('levels/xp5_002/conquest', {})
+	local cqData = world('levels/xp5_002/conquest', { swrod('Levels/XP5_002/CQS'), swrod('Levels/XP5_002/CQL') })
+	local dmData = world('levels/xp5_002/dm', {})
+	local levelData = world('levels/xp5_002/xp5_002', { swrod('Levels/XP5_002/Conquest'), swrod('Levels/XP5_002/DM') })
+	-- the order the engine loads them in: a sub-world, then the ones it references, depth first
 	fire('Partition:Loaded', levelData.partition)
 	fire('Partition:Loaded', cqData.partition)
 	fire('Partition:Loaded', cqlData.partition)
+	fire('Partition:Loaded', dmData.partition)
 	fire('Level:Loaded')
-	local result = { level = custom(levelData), cq = custom(cqData), cql = custom(cqlData) }
+	local result = { level = custom(levelData), cq = custom(cqData), cql = custom(cqlData), dm = custom(dmData) }
+	local count = 0
+	for _, w in pairs(result) do count = count + 1 end
+	result.count = count
 	fire('Level:Destroy')
 	return result
+end
+
+local function warned_since(n, pattern)
+	for i = n + 1, #printed do if printed[i]:find(pattern) then return true end end
+	return false
 end
 
 -- a ROD map file, so the loader treats the level as one of its own
 files['Levels/XP5_002/XP5_002_ConquestLarge0'] = '{}'
 
-local r = load_level('{ "xp5_002/conquestlarge0": "levels/xp5_002/cql" }')
-check(r.cql == 'CustomLevels/XP5_002/ConquestLarge0', 'nested under the named game-mode sub-world (got ' .. tostring(r.cql) .. ')')
-check(r.level == nil and r.cq == nil, 'and nowhere else')
+local r = load_level('{ "xp5_002/conquestlarge0": ["levels/xp5_002/conquest", "levels/xp5_002/cql"] }')
+check(r.cql == 'CustomLevels/XP5_002/ConquestLarge0' and r.count == 1, 'nested at the end of the chain, CQL inside Conquest, and nowhere else')
 
-r = load_level(nil)
-check(r.level == 'CustomLevels/XP5_002/ConquestLarge0' and r.cql == nil, 'no table: in the LevelData, as before')
+r = load_level('{ "xp5_002/conquestlarge0": ["levels/xp5_002/conquest"] }')
+check(r.cq ~= nil and r.count == 1, 'a one-link chain: in the sub-world the LevelData references')
 
-r = load_level('{ "xp5_002/rushlarge0": "levels/xp5_002/rush" }')
-check(r.level ~= nil and r.cql == nil, 'no entry for this mode: in the LevelData')
+r = load_level('{ "xp5_002/conquestlarge0": "levels/xp5_002/conquest" }')
+check(r.cq ~= nil and r.count == 1, 'a single name is a one-link chain')
 
 local before = #printed
-r = load_level('{ "xp5_002/conquestlarge0": "levels/xp5_002/tdm" }')
-check(r.level ~= nil and r.cql == nil, 'a sub-world the level does not reference: in the LevelData')
-local warned = false
-for i = before + 1, #printed do warned = warned or printed[i]:find('references no sub%-world') ~= nil end
-check(warned, 'with a warning')
+r = load_level('{ "xp5_002/conquestlarge0": "levels/xp5_002/cql" }')
+check(r.level ~= nil and r.count == 1, 'CQL named as if the LevelData referenced it (the ebd53d9 table): in the LevelData')
+check(warned_since(before, 'references no sub%-world levels/xp5_002/cql'), 'with a warning')
+
+before = #printed
+r = load_level('{ "xp5_002/conquestlarge0": ["levels/xp5_002/conquest", "levels/xp5_002/tdm"] }')
+check(r.cq ~= nil and r.count == 1, 'a missing deeper link: in the deepest sub-world reached')
+check(warned_since(before, 'conquest references no sub%-world levels/xp5_002/tdm'), 'with a warning')
+
+r = load_level(nil)
+check(r.level == 'CustomLevels/XP5_002/ConquestLarge0' and r.count == 1, 'no table: in the LevelData, as before')
+
+r = load_level('{ "xp5_002/rushlarge0": ["levels/xp5_002/rush"] }')
+check(r.level ~= nil and r.count == 1, 'no entry for this mode: in the LevelData')
+
+before = #printed
+r = load_level('{ "xp5_002/conquestlarge0": ["levels/xp5_002/tdm"] }')
+check(r.level ~= nil and r.count == 1, 'a sub-world the level does not reference: in the LevelData')
+check(warned_since(before, 'references no sub%-world'), 'with a warning')
 
 if failures > 0 then
 	os.exit(1)

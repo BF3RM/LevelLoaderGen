@@ -215,11 +215,13 @@ class TerrainData(unittest.TestCase):
 class SubWorldParents(unittest.TestCase):
     def test_parents_are_written_for_the_runtime_and_removed_when_gone(self):
         with tempfile.TemporaryDirectory() as d:
-            ebx_json.save_subworld_parents_lua({'XP5_002/ConquestLarge0': 'Levels/XP5_002/CQL'}, d)
+            ebx_json.save_subworld_parents_lua({'XP5_002/ConquestLarge0': ['Levels/XP5_002/Conquest', 'Levels/XP5_002/CQL'],
+                                                'MP_001/RushLarge0': 'Levels/MP_001/Rush'}, d)
             path = os.path.join(d, ebx_json.LUA_LEVELS_PATH, 'SubWorldParents.lua')
             text = open(path).read()
             self.assertEqual(json.loads(text[len('return [['):text.rindex(']]')]),
-                             {'xp5_002/conquestlarge0': 'levels/xp5_002/cql'})
+                             {'xp5_002/conquestlarge0': ['levels/xp5_002/conquest', 'levels/xp5_002/cql'],
+                              'mp_001/rushlarge0': ['levels/mp_001/rush']})
             ebx_json.save_subworld_parents_lua(None, d)
             self.assertFalse(os.path.exists(path))
 

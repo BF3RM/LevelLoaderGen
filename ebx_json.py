@@ -377,9 +377,10 @@ def save_bundles_lua_map(bundles_lua_map: dict, out_dir: str):
 
 
 # Outputs the game-mode sub-world each custom level is nested under (in/subworld_parents.json: "<Level>/<GameMode>"
-# -> the sub-world's bundle, e.g. "XP5_002/ConquestLarge0": "Levels/XP5_002/CQL"). A sub-world sees only the
-# compartments above it, so nested there the custom level sees that game-mode bundle's content as well as the main
-# bundle's. Without an entry the custom level is nested in the LevelData, as before.
+# -> the sub-worlds' bundles from the LevelData down to it, each referencing the next, e.g.
+# "XP5_002/ConquestLarge0": ["Levels/XP5_002/Conquest", "Levels/XP5_002/CQL"]; a single name for one the LevelData
+# references itself). A sub-world sees only the compartments above it, so nested there the custom level sees those
+# game-mode bundles' content as well as the main bundle's. Without an entry it is nested in the LevelData, as before.
 def save_subworld_parents_lua(parents: dict, out_dir: str):
 	lua_out_path = os.path.join(out_dir, LUA_LEVELS_PATH)
 	path = os.path.join(lua_out_path, 'SubWorldParents.lua')
@@ -389,7 +390,8 @@ def save_subworld_parents_lua(parents: dict, out_dir: str):
 			os.remove(path)
 	else:
 		os.makedirs(lua_out_path, exist_ok=True)
-		table = {k.replace(' ', '_').lower(): v.lower() for k, v in sorted(parents.items())}
+		table = {k.replace(' ', '_').lower(): [x.lower() for x in ([v] if isinstance(v, str) else v)]
+				 for k, v in sorted(parents.items())}
 		with open(path, "w", newline='\n') as f:
 			f.write('return [[\n' + json.dumps(table, indent=1, sort_keys=True) + '\n]]')
 

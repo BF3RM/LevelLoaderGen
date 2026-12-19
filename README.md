@@ -41,15 +41,18 @@ gamemodes than its own, add `in/gamemode_map.json`:
 A custom level is a sub-world, loaded into a compartment of its own under the compartment of whatever
 references it, and it sees only the compartments above it. By default the LevelData references it, so it sees
 the level's main bundle. To nest it under one of its game mode's own sub-worlds instead, so that it also sees
-that game-mode bundle's content, add `in/subworld_parents.json` (the save's level and own game mode -> the
-sub-world's bundle, which the LevelData must reference directly):
+that game-mode bundle's content and that of every sub-world above it, add `in/subworld_parents.json`: the save's
+level and own game mode -> the sub-worlds' bundles from the LevelData down, each referencing the next (game-mode
+sub-worlds nest: XP5_002's LevelData references Conquest, whose SubWorldData references CQL):
 
 ```json
 {
-	"XP5_002/ConquestLarge0": "Levels/XP5_002/CQL"
+	"XP5_002/ConquestLarge0": ["Levels/XP5_002/Conquest", "Levels/XP5_002/CQL"]
 }
 ```
 
+The loader checks each link as the sub-worlds load and nests the custom level in the last one; where a link is
+missing it nests it in the deepest one reached (or the LevelData), with a warning.
 A mode `gamemode_map.json` serves the save in takes no entry of its own, and stays nested in the LevelData.
 
 Then:
