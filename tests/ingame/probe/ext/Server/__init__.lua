@@ -220,8 +220,13 @@ local function CheckPlacedByBlueprint(p_Category, p_Entries)
 		if s_Want > 1 then
 			s_SaveDoubled = s_SaveDoubled + 1
 		end
-		if CountNear(s_List, l_E[2], l_E[3], l_E[4]) > s_Want then
+		local s_Built = CountNear(s_List, l_E[2], l_E[3], l_E[4])
+		if s_Built > s_Want then
 			s_Doubled = s_Doubled + 1
+			if s_Doubled <= 5 then   -- where, to tell a duplicate build from a prefab that places the same thing
+				Out(string.format('miss level=%s category=%s-doubled bp=%s at=(%.2f,%.2f,%.2f) built=%d saved=%d', m_Key,
+					p_Category, l_E[1], l_E[2], l_E[3], l_E[4], s_Built, s_Want))
+			end
 		end
 
 		if Near(s_List, l_E[2], l_E[3], l_E[4]) then
