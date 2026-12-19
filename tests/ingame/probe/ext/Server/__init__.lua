@@ -204,17 +204,23 @@ end
 
 local function CheckPlacedByBlueprint(p_Category, p_Entries)
 	local s_Found, s_Misses, s_Types = 0, {}, {}
-	local s_Doubled, s_SaveDoubled, s_Seen = 0, 0, {}
+	local s_Doubled, s_SaveDoubled, s_Saved = 0, 0, {}
+
+	-- the save itself can hold two of a blueprint at one spot, or within TOLERANCE of each other (a row of
+	-- sandbags 4 cm apart): an entry is a duplicate only when more are built near it than the save puts there
+	for _, l_E in ipairs(p_Entries) do
+		s_Saved[l_E[1]] = s_Saved[l_E[1]] or {}
+		table.insert(s_Saved[l_E[1]], { l_E[2], l_E[3], l_E[4] })
+	end
 
 	for _, l_E in ipairs(p_Entries) do
 		local s_List = m_ByBp[l_E[1]]
-		local s_Key = string.format('%s %.1f %.1f %.1f', l_E[1], l_E[2], l_E[3], l_E[4])
-		local s_Want = (s_Seen[s_Key] or 0) + 1   -- the save itself can hold two of a blueprint at one spot
-		s_Seen[s_Key] = s_Want
+		local s_Want = CountNear(s_Saved[l_E[1]], l_E[2], l_E[3], l_E[4])
 
 		if s_Want > 1 then
 			s_SaveDoubled = s_SaveDoubled + 1
-		elseif CountNear(s_List, l_E[2], l_E[3], l_E[4]) > 1 then
+		end
+		if CountNear(s_List, l_E[2], l_E[3], l_E[4]) > s_Want then
 			s_Doubled = s_Doubled + 1
 		end
 
