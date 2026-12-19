@@ -38,6 +38,20 @@ gamemodes than its own, add `in/gamemode_map.json`:
 }
 ```
 
+A custom level is a sub-world, loaded into a compartment of its own under the compartment of whatever
+references it, and it sees only the compartments above it. By default the LevelData references it, so it sees
+the level's main bundle. To nest it under one of its game mode's own sub-worlds instead, so that it also sees
+that game-mode bundle's content, add `in/subworld_parents.json` (the save's level and own game mode -> the
+sub-world's bundle, which the LevelData must reference directly):
+
+```json
+{
+	"XP5_002/ConquestLarge0": "Levels/XP5_002/CQL"
+}
+```
+
+A mode `gamemode_map.json` serves the save in takes no entry of its own, and stays nested in the LevelData.
+
 Then:
 
 ```bash
@@ -162,6 +176,7 @@ tests/reproducible.sh [input dir] [rime path]
 ```bash
 python -m unittest discover -s tests       # offline: classification, overrides, guids, toc tag
 lua5.4 tests/test_terrain.lua              # the terrain runtime against stubs
+lua5.4 tests/test_nesting.lua              # where the loader nests the custom level, against stubs
 tests/reproducible.sh                      # two builds, byte-identical (needs Rime)
 ```
 

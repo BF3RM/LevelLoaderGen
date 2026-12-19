@@ -18,7 +18,11 @@ end
 
 ---@type table?
 local m_LevelRODMap = {}
-local m_LazyLoadedCount = 0
+-- The game-mode sub-world (its partition name, lower case) the custom level's sub-world is nested under in the
+-- level loading now, or nil: nested in the LevelData itself.
+---@type string|nil
+local m_Parent = nil
+local m_Patched = false
 
 ---Finds and returns the bundle name associated with the level and gamemode (@p_Path) loaded in the 
 ---case that there is a gamemode map file, and in case the map file does not exist or the path does 
@@ -103,6 +107,31 @@ local function GetLevelTerrainStrokes(p_LevelName, p_GameModeName)
 	return s_Strokes
 end
 
+---The game-mode sub-world the custom level of @p_LevelName / @p_GameModeName is nested under, from the optional
+---Levels/SubWorldParents.lua ("<level>/<gamemode>" -> sub-world partition name, as json), or nil.
+---
+---A sub-world loads into a compartment of its own, a child of the compartment of the sub-world that references
+---it, and resolves references only up that chain. Nested under the LevelData, the custom level sees the level's
+---main bundle; nested under a game-mode sub-world, it sees that game-mode bundle too, so what the save places from
+---it resolves without a copy. Only the save's own game mode can name one: a mode the gamemode map serves the save
+---in may not load that bundle.
+---@param p_LevelName string
+---@param p_GameModeName string
+---@return string|nil
+local function GetParentSubWorld(p_LevelName, p_GameModeName)
+	local s_Ok, s_Json = pcall(require, '__shared/Levels/SubWorldParents')
+
+	if not s_Ok or type(s_Json) ~= 'string' then
+		return nil
+	end
+
+	local s_Parents = json.decode(s_Json)
+	local s_Key = (p_LevelName:gsub(".*/", "") .. '/' .. p_GameModeName):gsub(' ', '_'):lower()
+	local s_Parent = type(s_Parents) == 'table' and s_Parents[s_Key] or nil
+
+	return type(s_Parent) == 'string' and s_Parent:lower() or nil
+end
+
 Hooks:Install('ResourceManager:LoadBundles', 100, function(p_Hook, p_Bundles, p_Compartment)
 	print(p_Compartment)
 	print(p_Bundles[1])
@@ -118,6 +147,7 @@ Events:Subscribe('Level:LoadResources', function(p_LevelName, p_GameMode, p_IsDe
 
 	Terrain.OnLoadResources(GetLevelTerrainStrokes(p_LevelName, p_GameMode), p_LevelName .. ' ' .. p_GameMode)
 
+	m_Parent = GetParentSubWorld(p_LevelName, p_GameMode)
 	m_LevelRODMap = GetLevelRODMap(p_LevelName, p_GameMode)
 
 	if m_LevelRODMap == nil then
@@ -152,9 +182,12 @@ local function _GetHighestIndexInPartition(s_Partition)
 	return s_HighestIndexInPartition
 end
 
----Patches the level, adding a SubWorldReferenceObjectData to the level that references the SubWorld in the custom bundle
-local function _PatchLevel(p_LevelName)
-	local s_Data = LevelData(ResourceManager:SearchForDataContainer(SharedUtils:GetLevelName()))
+---Patches @p_Data (the LevelData, or the game-mode SubWorldData it is nested under), adding a
+---SubWorldReferenceObjectData that references the SubWorld in the custom bundle
+---@param p_Data SubWorldData
+---@param p_LevelName string
+local function _PatchLevel(p_Data, p_LevelName)
+	local s_Data = p_Data
 	s_Data:MakeWritable()
 
 	local s_SWROD = SubWorldReferenceObjectData(Guid('6a724d44-4efd-4f7e-9249-2230121d7ecc'))
@@ -199,39 +232,87 @@ local function _PatchLevel(p_LevelName)
 
 	s_Data.linkConnections:add(s_LinkConnection)
 	s_Data.objects:add(s_SWROD)
-	print('Patched level')
+	m_Patched = true
+	print('Patched ' .. tostring(s_Partition.name))
 end
 
+---Patches @p_Data once the blueprints it references lazily have loaded.
+---@param p_Data SubWorldData
+---@param p_LevelName string
+local function _PatchWhenLoaded(p_Data, p_LevelName)
+	local s_Pending = 0
+
+	for _, l_Object in ipairs(p_Data.objects) do
+		l_Object = _G[l_Object.typeInfo.name](l_Object)
+
+		if l_Object.blueprint and l_Object.blueprint.isLazyLoaded then
+			s_Pending = s_Pending + 1
+			print("LazyLoadedCount " .. s_Pending)
+
+			l_Object.blueprint:RegisterLoadHandlerOnce(function (p_Instance)
+				s_Pending = s_Pending - 1
+				if s_Pending == 0 then _PatchLevel(p_Data, p_LevelName) end
+			end)
+		end
+	end
+
+	if s_Pending == 0 then _PatchLevel(p_Data, p_LevelName) end
+end
+
+---Whether the LevelData references the sub-world @p_Name (a partition name, lower case) directly.
+---@param p_LevelData LevelData
+---@param p_Name string
+---@return boolean
+local function _References(p_LevelData, p_Name)
+	for _, l_Object in ipairs(p_LevelData.objects) do
+		if l_Object:Is('SubWorldReferenceObjectData') then
+			local s_Name = SubWorldReferenceObjectData(l_Object).bundleName
+
+			if s_Name and s_Name:lower() == p_Name then
+				return true
+			end
+		end
+	end
+
+	return false
+end
+
+-- The engine reads a sub-world's objects once its bundle has loaded, so a sub-world patched as its partition
+-- loads (the LevelData, then each game-mode sub-world, in order) loads the custom level with it.
 Events:Subscribe('Partition:Loaded', function(p_Partition)
 	local s_LevelName = SharedUtils:GetLevelName()
 
 	if not s_LevelName then return end
 
 	if p_Partition.name == s_LevelName:lower() then
-		print('Patching level')
-
 		local s_LevelData = LevelData(p_Partition.primaryInstance)
 
-		for _, l_Object in ipairs(s_LevelData.objects) do
-			l_Object = _G[l_Object.typeInfo.name](l_Object)
-
-			if l_Object.blueprint and l_Object.blueprint.isLazyLoaded then
-				m_LazyLoadedCount = m_LazyLoadedCount + 1
-				print("LazyLoadedCount " .. m_LazyLoadedCount)
-				
-				l_Object.blueprint:RegisterLoadHandlerOnce(function (p_Instance)
-					m_LazyLoadedCount = m_LazyLoadedCount - 1
-					if m_LazyLoadedCount == 0 then _PatchLevel(s_LevelName) end
-				end)
-			end
+		if m_Parent ~= nil and not _References(s_LevelData, m_Parent) then
+			print('The level references no sub-world ' .. m_Parent .. '; nesting the custom level in the level itself', true)
+			m_Parent = nil
 		end
 
-		if m_LazyLoadedCount == 0 then _PatchLevel(s_LevelName) end
+		if m_Parent == nil then
+			print('Patching level')
+			_PatchWhenLoaded(s_LevelData, s_LevelName)
+		end
+	elseif m_Parent ~= nil and p_Partition.name == m_Parent then
+		print('Patching game-mode sub-world ' .. m_Parent)
+		_PatchWhenLoaded(SubWorldData(p_Partition.primaryInstance), s_LevelName)
 	end
 end)
 
 -- Remove all DataContainer references and reset vars
+Events:Subscribe('Level:Loaded', function()
+	if m_LevelRODMap ~= nil and not m_Patched then
+		print('The custom level was never added: its parent sub-world ' .. tostring(m_Parent) .. ' did not load', true)
+	end
+end)
+
 Events:Subscribe('Level:Destroy', function()
+	m_Parent = nil
+	m_Patched = false
+
 	-- Forget this level's terrain edit ids; no engine call during the destroy (see Terrain.lua).
 	Terrain.OnLevelDestroy()
 

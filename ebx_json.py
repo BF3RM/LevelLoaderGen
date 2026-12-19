@@ -376,6 +376,24 @@ def save_bundles_lua_map(bundles_lua_map: dict, out_dir: str):
 			f.write(bundles_lua_map_json)
 
 
+# Outputs the game-mode sub-world each custom level is nested under (in/subworld_parents.json: "<Level>/<GameMode>"
+# -> the sub-world's bundle, e.g. "XP5_002/ConquestLarge0": "Levels/XP5_002/CQL"). A sub-world sees only the
+# compartments above it, so nested there the custom level sees that game-mode bundle's content as well as the main
+# bundle's. Without an entry the custom level is nested in the LevelData, as before.
+def save_subworld_parents_lua(parents: dict, out_dir: str):
+	lua_out_path = os.path.join(out_dir, LUA_LEVELS_PATH)
+	path = os.path.join(lua_out_path, 'SubWorldParents.lua')
+	if not parents:
+		# a build without parents into an earlier build's folder must not keep its table
+		if os.path.exists(path):
+			os.remove(path)
+	else:
+		os.makedirs(lua_out_path, exist_ok=True)
+		table = {k.replace(' ', '_').lower(): v.lower() for k, v in sorted(parents.items())}
+		with open(path, "w", newline='\n') as f:
+			f.write('return [[\n' + json.dumps(table, indent=1, sort_keys=True) + '\n]]')
+
+
 # Save EBX in JSON files to be later compiled by Rime
 def save_ebx_json(ebx: dict, map_name: str, gamemode_name: str):
 	ebx_out_path = os.path.join(
@@ -571,3 +589,10 @@ def generate_ebx_json(in_dir: str, out_dir: str, allow_drops: bool = False):
 			print('Shipping %d terrain stroke(s)' % strokes)
 
 	save_bundles_lua_map(bundles_lua_map, out_dir)
+
+	parents_path = os.path.join(in_dir, 'subworld_parents.json')
+	parents = None
+	if os.path.exists(parents_path):
+		with open(parents_path, 'r') as f:
+			parents = json.load(f)
+	save_subworld_parents_lua(parents, out_dir)

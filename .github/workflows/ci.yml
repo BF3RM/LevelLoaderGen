@@ -33,6 +33,7 @@ jobs:
         run: |
           sudo apt-get install -y --no-install-recommends lua5.4 > /dev/null
           lua5.4 tests/test_terrain.lua
+          lua5.4 tests/test_nesting.lua
 
       - name: Cache Rime build
         uses: actions/cache@v4
