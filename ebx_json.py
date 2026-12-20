@@ -178,14 +178,35 @@ def _exclude(vanilla_rods: dict, ref: dict):
 		instances.append(instance)
 
 
+# The placements of transient bangers go after every other placement (in/transient_bangers.json: "<Level>/<GameMode>"
+# -> {blueprint partition guid: {Name, TimeToLive}}, written by MapEditor's tools/content_mod.py from Rime
+# find_transient_bangers: a blueprint whose Object is a BangerEntityData and which has no connections). The level
+# spawns its placements in this order. Observed on XP3_Shield and XP5_002 layouts: every static banger the level
+# spawned after the first transient one never reached a client that joined later (the client held the two vehicle
+# wrecks placed ahead of the first AH6 wreck, and none of the six bangers after it); with the transient ones spawned last,
+# the client holds them all. The game's own levels place no transient bangers, so their static ones always come first.
+def emit_order(data: list, transient: dict = None) -> list:
+	if not transient:
+		return data
+	late = {str(k).lower() for k in transient}
+	is_late = lambda obj: str((obj.get('blueprintCtrRef') or {}).get('partitionGuid', '')).lower() in late
+	deferred = [obj for obj in data if is_late(obj)]
+	if deferred:
+		print('Emitting %d transient banger placement(s) after the other %d' % (len(deferred), len(data) - len(deferred)))
+	return [obj for obj in data if not is_late(obj)] + deferred
+
+
 def process_save_file(json_save: dict, world_part_data_name: str, variation_map: dict,
 					  overrides: dict = None, blueprint_wide: dict = None, allow_drops: bool = False,
-					  bundle_name: str = None):
+					  bundle_name: str = None, transient: dict = None):
 	"""The level partition for one save, and the level ReferenceObjectDatas to exclude.
 
 	bundle_name seeds the partition's guids (level_guid). The generator passes the level's bundle name; a
 	caller that does not (MapEditor's offline tests, written against the older signature, whose positional
 	parameters are kept) gets guids seeded from world_part_data_name, still deterministic.
+
+	transient is the blueprints (by partition guid) whose placements the server keeps as transient bangers
+	(in/transient_bangers.json, see emit_order); their placements are emitted after every other placement.
 	"""
 	bundle_name = bundle_name or world_part_data_name
 	vanilla_rods = {}
@@ -213,7 +234,7 @@ def process_save_file(json_save: dict, world_part_data_name: str, variation_map:
 	moved_children = set(moved_children)
 	restored = save_model.restored_children(data, by_guid)
 
-	for obj in data:
+	for obj in emit_order(data, transient):
 		category = save_model.classify(obj, by_guid)
 
 		if category == save_model.CUSTOM_CHILD and save_model.guid_key(obj['guid']) in moved_children:
@@ -539,6 +560,12 @@ def generate_ebx_json(in_dir: str, out_dir: str, allow_drops: bool = False):
 		with open(content_registry_path, 'r') as f:
 			content_registry = {k.lower(): v for k, v in json.load(f).items()}
 
+	transient_path = os.path.join(in_dir, 'transient_bangers.json')
+	transient_bangers = {}
+	if os.path.exists(transient_path):
+		with open(transient_path, 'r') as f:
+			transient_bangers = {k.lower(): v for k, v in json.load(f).items()}
+
 	# Remove intermediate folder
 	if os.path.exists(os.path.join(os.getcwd(), INTERMEDIATE_FOLDER_NAME)):
 		shutil.rmtree(os.path.join(os.getcwd(), INTERMEDIATE_FOLDER_NAME))
@@ -602,7 +629,8 @@ def generate_ebx_json(in_dir: str, out_dir: str, allow_drops: bool = False):
 			print('Baking %d blueprint-wide override(s)' % len(blueprint_wide))
 
 		ebx, vanilla_rods = process_save_file(json_save, world_part_data_name, variation_map,
-											  overrides, blueprint_wide, allow_drops, bundle_name=bundle_name)
+											  overrides, blueprint_wide, allow_drops, bundle_name=bundle_name,
+											  transient=transient_bangers.get(level_key))
 
 		carried = content_registry.get(level_key)
 		if carried:

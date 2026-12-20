@@ -86,6 +86,25 @@ class Process(unittest.TestCase):
         # the moved prefab child is excluded in ITS prefab's partition, not the level's
         self.assertIn('F1C70000-00B0-0000-0000-000000000007', excluded)
 
+    def test_transient_banger_placements_are_emitted_last(self):
+        save = load('MP_001_Synthetic.json')
+        ebx, _ = self.bake(save)
+        wpd = next(v for v in ebx['Instances'].values() if v.get('$type') == 'WorldPartData')
+        order = [r['InstanceGuid'] for r in wpd['Objects']]
+        first = next(o for o in save['data'] if str(o['guid']).lower() == order[0])
+        transient = {str(first['blueprintCtrRef']['partitionGuid']).upper(): {'Name': 'x', 'TimeToLive': 60.0}}
+        ebx, _ = self.bake(save, transient=transient)
+        wpd = next(v for v in ebx['Instances'].values() if v.get('$type') == 'WorldPartData')
+        late = [str(o['guid']).lower() for o in save['data']
+                if str(o['blueprintCtrRef']['partitionGuid']).upper() in transient]
+        moved = [r['InstanceGuid'] for r in wpd['Objects']]
+        self.assertEqual(sorted(moved), sorted(order))
+        self.assertEqual(moved[-len([g for g in late if g in order]):], [g for g in order if g in late])
+        self.assertEqual(moved[:len(order) - len([g for g in late if g in order])], [g for g in order if g not in late])
+        # IndexInBlueprint follows the emitted order
+        self.assertEqual([ebx['Instances'][g]['IndexInBlueprint'] for g in moved],
+                         sorted(ebx['Instances'][g]['IndexInBlueprint'] for g in moved))
+
     def test_override_repoints_only_that_instance(self):
         save = load('MP_001_Synthetic.json')
         ebx, _ = self.bake(save)
