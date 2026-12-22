@@ -55,6 +55,19 @@ The loader checks each link as the sub-worlds load and nests the custom level in
 missing it nests it in the deepest one reached (or the LevelData), with a warning.
 A mode `gamemode_map.json` serves the save in takes no entry of its own, and stays nested in the LevelData.
 
+The level spawns its placements in the order the generator emits them. A placement whose blueprint the server
+keeps as a transient banger (its Object is a `BangerEntityData` and the blueprint has no event, property or link
+connection: the AH6 and AH-1Z wreck parts, the delivery truck doors) is removed by the server its `TimeToLive`
+seconds after the round starts, and every static banger spawned after the first such one never reaches a client
+that joins later. `in/transient_bangers.json` names those blueprints per level (MapEditor's `tools/level.py build`
+writes it), and their placements are emitted after every other placement:
+
+```json
+{
+	"XP3_Shield/ConquestLarge0": {"a48329b1-8099-11e0-82f3-d406845fd9d6": {"Name": "vehicles/ah6/ah6_wreckmain", "TimeToLive": 60.0}}
+}
+```
+
 Then:
 
 ```bash
