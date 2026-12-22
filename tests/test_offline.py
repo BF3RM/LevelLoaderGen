@@ -247,6 +247,21 @@ class ContentRegistry(unittest.TestCase):
 
 
 class InGameTestcase(unittest.TestCase):
+    def test_children_keep_multiplicity_and_exclusions_keep_owner(self):
+        sys.path.insert(0, os.path.join(HERE, 'ingame'))
+        import make_testcase
+        child = dict(origin=3, guid='A', blueprintCtrRef={'instanceGuid': 'CHILD'},
+                     transform={'trans': dict(x=1, y=2, z=3)}, parentData={'guid': 'P'})
+        parent = dict(origin=2, guid='P', blueprintCtrRef={'instanceGuid': 'PREFAB'},
+                      transform=child['transform'])
+        deleted = [dict(origin=1, isDeleted=True, guid=g,
+                        originalRef={'instanceGuid': 'SHARED', 'partitionGuid': g}) for g in ['X', 'Y']]
+        effect = dict(parent, guid='FX', blueprintCtrRef={'instanceGuid': 'asset', 'typeName': 'EffectBlueprint'})
+        cats, _, _, _ = make_testcase.expectations({'data': [child, dict(child, guid='B'), parent, effect] + deleted})
+        self.assertEqual(len(cats['customChild']), 2)
+        self.assertEqual(len(cats['originalGone']), 2)
+        self.assertEqual(cats['customUnobserved'], [('fx', 'EffectBlueprint', 'ASSET', 1., 2., 3.)])
+
     def test_boolean_override_is_expected_as_a_lua_boolean(self):
         sys.path.insert(0, os.path.join(HERE, 'ingame'))
         import make_testcase

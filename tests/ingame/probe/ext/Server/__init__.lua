@@ -29,6 +29,8 @@ local m_Created = 0
 local m_Expect = nil
 local m_Key = nil
 local m_EvaluateIn = nil
+local m_Effects, m_EffectRefs, m_RodIndices = {}, {}, {}
+local m_DirectPlacements = {}
 
 local function Out(p_Line)
 	print('[LLPROBE] ' .. p_Line)
@@ -84,6 +86,23 @@ Events:Subscribe('Partition:Loaded', function(p_Partition)
 				local s_Rod = Upper(l_Instance.instanceGuid)
 
 				if s_Rod ~= nil then
+					if m_Effects[s_Rod] then
+						local s_Ref = ReferenceObjectData(l_Instance)
+						local s_Pos = s_Ref.blueprintTransform.trans
+						if not s_Ref.excluded and s_Ref.blueprint then
+							m_EffectRefs[s_Rod] = { s_Pos.x, s_Pos.y, s_Pos.z, Upper(s_Ref.blueprint.instanceGuid) }
+						end
+					end
+					local s_Indices = m_RodIndices[s_Rod]
+					if s_Indices then
+						local s_Index = ReferenceObjectData(l_Instance).indexInBlueprint
+						local s_Previous = s_Indices[s_Index]
+						if s_Previous == nil then
+							s_Indices[s_Index] = s_Partition
+						elseif s_Previous ~= s_Partition then
+							s_Indices[s_Index] = false
+						end
+					end
 					local s_Was = m_RodPartition[s_Rod]
 
 					if s_Was == nil then
@@ -100,6 +119,8 @@ end)
 local function Reset()
 	m_ByRod, m_ByBp, m_PartitionCount = {}, {}, {}
 	m_Created = 0
+	m_Effects, m_EffectRefs, m_RodIndices = {}, {}, {}
+	m_DirectPlacements = {}
 	m_Expect, m_Key, m_EvaluateIn = nil, nil, nil
 end
 
@@ -116,7 +137,10 @@ Hooks:Install('EntityFactory:CreateFromBlueprint', 1, function(p_HookCtx, p_Blue
 
 	-- Runtime blueprints need not have an instance GUID. They cannot be indexed by blueprint,
 	-- but their parent ROD (when named) is still useful evidence.
-	if s_BpGuid ~= nil then
+	-- A direct placement may coincide with a child of another prefab.
+	-- Its ROD is checked separately and cannot also satisfy a child.
+	local s_Rod = p_Parent and Upper(p_Parent.instanceGuid)
+	if s_BpGuid ~= nil and not m_DirectPlacements[s_Rod] then
 		local s_List = m_ByBp[s_BpGuid]
 		if s_List == nil then
 			s_List = {}
@@ -129,13 +153,15 @@ Hooks:Install('EntityFactory:CreateFromBlueprint', 1, function(p_HookCtx, p_Blue
 		m_PartitionCount[s_BpPartition] = (m_PartitionCount[s_BpPartition] or 0) + 1
 	end
 
-	if p_Parent ~= nil then
-		local s_Rod = Upper(p_Parent.instanceGuid)
-		if s_Rod == nil then return end
+	if s_Rod ~= nil then
 		local s_RodPartition = nil
-		-- a guid that several partitions hold (a prefab and the generator's clone of it) stays unattributed
-		-- (false): reading the parent's own .partition here also kills the client at the next map change
+		-- A spatial prefab and the generated prefab can share a GUID but
+		-- use different member indices. Never read .partition in the hook.
 		s_RodPartition = m_RodPartition[s_Rod]
+		local s_Indices = m_RodIndices[s_Rod]
+		if s_RodPartition == false and s_Indices and p_Parent:Is('ReferenceObjectData') then
+			s_RodPartition = s_Indices[ReferenceObjectData(p_Parent).indexInBlueprint] or false
+		end
 		local s_RodList = m_ByRod[s_Rod]
 		if s_RodList == nil then
 			s_RodList = {}
@@ -152,6 +178,15 @@ Events:Subscribe('Level:LoadResources', function()
 
 	if s_Ok and type(s_Expect) == 'table' then
 		m_Expect = s_Expect
+		for _, l_List in ipairs({ s_Expect.custom or {}, s_Expect.vanillaMoved or {}, s_Expect.prefabChildMoved or {} }) do
+			for _, l_Entry in ipairs(l_List) do m_DirectPlacements[l_Entry[1]] = true end
+		end
+		for _, l_E in ipairs(s_Expect.originalGone or {}) do
+			if type(l_E) == 'table' then m_RodIndices[l_E[1]] = {} end
+		end
+		for _, l_E in ipairs(s_Expect.customUnobserved or {}) do
+			if l_E[3] then m_Effects[l_E[1]] = true end
+		end
 	end
 end)
 
@@ -202,7 +237,24 @@ local function CountNear(p_List, x, y, z)
 	return s_Count
 end
 
+-- Match each observed child at most once. When tolerance boxes overlap,
+-- reassign earlier matches so a valid pairing does not depend on iteration order.
+local function MatchChild(p_List, p_Entry, p_Matches, p_Visited)
+	for l_Index, l_Pos in ipairs(p_List or {}) do
+		if not p_Visited[l_Index] and math.abs(l_Pos[1] - p_Entry[2]) <= TOLERANCE
+			and math.abs(l_Pos[2] - p_Entry[3]) <= TOLERANCE and math.abs(l_Pos[3] - p_Entry[4]) <= TOLERANCE then
+			p_Visited[l_Index] = true
+			if not p_Matches[l_Index] or MatchChild(p_List, p_Matches[l_Index], p_Matches, p_Visited) then
+				p_Matches[l_Index] = p_Entry
+				return true
+			end
+		end
+	end
+	return false
+end
+
 local function CheckPlacedByBlueprint(p_Category, p_Entries)
+	local s_Matches = {}
 	local s_Found, s_Misses, s_Types = 0, {}, {}
 	local s_Doubled, s_SaveDoubled, s_Saved = 0, 0, {}
 
@@ -229,7 +281,8 @@ local function CheckPlacedByBlueprint(p_Category, p_Entries)
 			end
 		end
 
-		if Near(s_List, l_E[2], l_E[3], l_E[4]) then
+		s_Matches[l_E[1]] = s_Matches[l_E[1]] or {}
+		if MatchChild(s_List, l_E, s_Matches[l_E[1]], {}) then
 			s_Found = s_Found + 1
 		else
 			s_Types[l_E[5] or '?'] = (s_Types[l_E[5] or '?'] or 0) + 1
@@ -343,10 +396,22 @@ local function Evaluate()
 	CheckPlacedByRod('custom', s_E.custom or {})
 
 	if s_E.customUnobserved and #s_E.customUnobserved > 0 then
-		local s_Types = {}
+		local s_Types, s_Missing = {}, {}
+		local s_Expected, s_Found = 0, 0
 		for _, l_E in ipairs(s_E.customUnobserved) do
+			if l_E[3] then
+				s_Expected = s_Expected + 1
+				local s_Ref = m_EffectRefs[l_E[1]]
+				if s_Ref and s_Ref[4] == l_E[3] and Near({s_Ref}, l_E[4], l_E[5], l_E[6]) then
+					s_Found = s_Found + 1
+				else
+					table.insert(s_Missing, 'rod=' .. l_E[1] .. ' blueprint=' .. l_E[3])
+				end
+			end
 			s_Types[l_E[2]] = (s_Types[l_E[2]] or 0) + 1
 		end
+		Report('effect-reference', s_Expected, s_Found, s_Missing)
+		-- A valid placement does not establish that the effect played.
 		for l_Type, l_Count in pairs(s_Types) do
 			Out(string.format('unobserved level=%s category=custom type=%s count=%d', m_Key, l_Type, l_Count))
 		end

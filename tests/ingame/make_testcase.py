@@ -132,7 +132,10 @@ def expectations(save):
         guid = save_model.guid_key(obj['guid'])
         original = save_model.original_ref(obj)
         if cat == save_model.CUSTOM and bp_type(obj) in UNOBSERVED_TYPES:
-            cats['customUnobserved'].append((guid, bp_type(obj)))
+            # The effect manager bypasses EntityFactory, but its reference and
+            # position can still be checked on the loaded subworld.
+            cats['customUnobserved'].append((guid, bp_type(obj), save_model.guid_key(
+                obj['blueprintCtrRef']['instanceGuid']).upper()) + pos(obj))
         elif cat == save_model.CUSTOM:
             cats['custom'].append((guid,) + pos(obj) + (bp_type(obj),))
         elif cat == save_model.VANILLA_MOVED:
@@ -158,11 +161,14 @@ def expectations(save):
             shared[key] = shared.get(key, 0) + 1
     gone = {}
     for e in cats['originalGone']:   # one row per original; keep a placed position over none
-        if len(e) > len(gone.get(e[0], ())):
-            gone[e[0]] = e
+        key = e[:2]  # an instance GUID can belong to several partitions
+        if len(e) > len(gone.get(key, ())):
+            gone[key] = e
     cats['originalGone'] = list(gone.values())
     for k in cats:
-        cats[k] = sorted(set(cats[k]), key=str)
+        # Children use blueprint and position, not a unique ROD. Two saved
+        # parents can legitimately put identical children at the same point.
+        cats[k] = sorted(cats[k] if k == 'customChild' else set(cats[k]), key=str)
     return cats, sorted(shared.items()), override_expectations(save), counts
 
 
