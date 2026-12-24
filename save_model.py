@@ -18,6 +18,7 @@ ReferenceObjectData instantiates its blueprint, and with it every child, so a ch
 the baked level through its parent. Emitting it again would place it twice. What the generator must
 check instead is that nothing about a child differs from its blueprint -- see child_is_stock().
 """
+import json
 
 ORIGIN_VANILLA = 1
 ORIGIN_CUSTOM = 2
@@ -238,3 +239,180 @@ def restored_children(data, by_guid) -> set:
 			if ref and (guid_key(ref['partitionGuid']), guid_key(ref['instanceGuid'])) in excluded:
 				out.add(guid_key(obj['guid']))
 	return out
+
+
+# ------------------------------------------------------------------------------------------------
+# What a save can hold besides objects. Everything the generator does not build has a name here or is
+# reported as an unknown section, so a save from a newer MapEditor never loses anything without a word.
+
+# The newest header.saveVersion whose sections are all listed below (MapEditor ext/Server/ProjectManager.lua
+# SAVE_VERSION). Knowing a section does not mean building it.
+NEWEST_KNOWN_SAVE_VERSION = '0.3.0'
+
+BUILT_SECTIONS = ('header', 'data', 'ebx', 'terrainEdits')
+
+# Sections the generator does not build -> what one entry of it is called. A section that is not listed
+# anywhere here is not built either, and is reported as an unknown section. The last two repeat what the
+# ebx section holds (blueprint edits of saves before 0.2.0, recipes of assets made in the editor), so
+# unbuilt_records() names only the entries whose ebx is missing.
+UNBUILT_SECTIONS = {
+	'gameplayEdits': 'gameplay-edit',
+	'blueprintRecords': 'shared-blueprint-edit',
+	'dependencies': 'dependency',
+	'levelConnections': 'level-connection-edit',
+	'vehicleParts': 'vehicle-parts',
+	'shaders': 'shader-edit',
+	'weaponModels': 'weapon-model',
+	'weaponMotions': 'weapon-motion',
+	'map': 'own-map',
+	'projectObjects': 'project-object',
+	'blueprintLayer': 'shared-blueprint-edit',
+	'assets': 'asset',
+}
+OBJECT_FIELD_EDIT = 'object-field-edit'
+UNBUILT_TERRAIN_STROKE = 'terrain-stroke-not-height'
+
+# The strokes whose dabs are "x,z,radius,delta", the only thing LevelLoader/ext/Shared/Terrain.lua applies.
+# Paint, color and material strokes have dabs of the same shape that are not heights.
+TERRAIN_HEIGHT_OPS = ('raise', 'lower', 'flatten', 'smooth')
+
+
+def _version_key(version):
+	try:
+		return tuple(int(part) for part in str(version).split('.'))
+	except ValueError:
+		return None
+
+
+def save_version_problem(save):
+	"""Why this save's version cannot be trusted to hold only known things, or None. Saves from before
+	versioning have no version and are fine."""
+	version = (save.get('header') or {}).get('saveVersion')
+	if version in (None, ''):
+		return None
+	key = _version_key(version)
+	if key is None:
+		return 'save version %r is not a version this generator can read (newest known: %s)' % (
+			version, NEWEST_KNOWN_SAVE_VERSION)
+	if key > _version_key(NEWEST_KNOWN_SAVE_VERSION):
+		return ('save version %s is newer than the newest one this generator knows (%s), so it may hold things '
+				'the build would lose. Update LevelLoaderGen' % (version, NEWEST_KNOWN_SAVE_VERSION))
+	return None
+
+
+def is_built_stroke(stroke) -> bool:
+	"""False for a stroke the runtime cannot apply as a height edit. A flatten dab of save version 0.3.0 has
+	the target height as a fifth number, and the runtime skips a stroke with such a dab."""
+	if not isinstance(stroke, dict):
+		return True   # malformed, not unknown: save_lua_terrain_edits refuses it
+	if stroke.get('op') and stroke['op'] not in TERRAIN_HEIGHT_OPS:
+		return False
+	return all(dab.count(',') <= 3 for dab in str(stroke.get('dabs') or '').split(';'))
+
+
+def _entries(section) -> list:
+	"""A section's records. MapEditor writes lists (and an empty one as {}); a map keyed by guid also counts
+	per entry, and a plain value is one record."""
+	if isinstance(section, dict):
+		return list(section.values())
+	return section if isinstance(section, list) else [section]
+
+
+def _names(data) -> dict:
+	"""guid -> readable name, for every guid the save itself puts a name to."""
+	names = {}
+	for obj in data:
+		ref = obj.get('blueprintCtrRef') or {}
+		for guid, name in ((ref.get('partitionGuid'), ref.get('name')), (ref.get('instanceGuid'), ref.get('name')),
+						   (obj.get('guid'), obj.get('name'))):
+			if guid and name:
+				names[guid_key(guid)] = name
+	return names
+
+
+def _record_name(record, names) -> str:
+	"""The best name a record of any section has: its own, else the one of the thing it points at, else the
+	record itself, shortened."""
+	if not isinstance(record, dict):
+		return str(record)[:80]
+
+	path = record.get('path')
+	field = ' ' + '.'.join(str(p) for p in path) if isinstance(path, list) and path else ''
+
+	for key in ('name', 'label'):
+		if record.get(key):
+			return str(record[key]) + field
+
+	target = record.get('target')
+	guids = [target] if isinstance(target, str) else []
+	for holder in (target, record):
+		if isinstance(holder, dict):
+			guids += [holder.get(k) for k in ('instanceGuid', 'instance', 'blueprintGuid', 'partitionGuid', 'partition',
+											  'guid', 'id', 'key') if isinstance(holder.get(k), (str, int))]
+	for guid in guids:
+		if guid_key(guid) in names:
+			return names[guid_key(guid)] + field
+	if guids:
+		return str(guids[0]) + field
+	return json.dumps(record, sort_keys=True)[:80]
+
+
+def _override_field(key, override) -> str:
+	path = override.get('path') if isinstance(override, dict) else None
+	return '.'.join(str(p) for p in path) if isinstance(path, list) and path else str(key).lstrip('.')
+
+
+def unbuilt_records(save) -> dict:
+	"""{kind: [name, ...]} of everything in a save that the generator does not build, apart from objects
+	(classify() covers those). Empty for a save that is built completely."""
+	data = save.get('data') or []
+	out = {}
+
+	# An edited field reaches the level through the object's cloned blueprint in the ebx section. Without that
+	# clone the object is built with its stock values.
+	ebx = [e for e in save.get('ebx') or [] if e.get('partition')]
+	cloned = {guid_key(e.get('objectGuid')) for e in ebx}
+	by_guid = index_save(data)
+	uncloned = [o for o in data if guid_key(o.get('guid')) not in cloned and classify(o, by_guid) in EMITS_ROD]
+	for obj in uncloned:
+		overrides = obj.get('overrides')
+		if overrides:
+			items = overrides.items() if isinstance(overrides, dict) else enumerate(overrides)
+			out.setdefault(OBJECT_FIELD_EDIT, []).append('%s (%s): %s' % (
+				obj.get('name'), obj.get('guid'), ', '.join(_override_field(k, v) for k, v in items)))
+
+	for stroke in save.get('terrainEdits') or []:
+		if not is_built_stroke(stroke):
+			out.setdefault(UNBUILT_TERRAIN_STROKE, []).append('%s stroke %s' % (stroke.get('op'), stroke.get('id')))
+
+	names = None
+	for section in sorted(save):
+		if section in BUILT_SECTIONS or save[section] in (None, [], {}, ''):
+			continue
+		records = _entries(save[section])
+		if section == 'blueprintLayer':
+			# MapEditor clones every instance of an edited blueprint, so an instance without a clone lost the edit
+			stock = {guid_key((o.get('blueprintCtrRef') or {}).get('instanceGuid')) for o in uncloned}
+			stock -= {guid_key(e['partition'].get('$primaryInstance')) for e in ebx if not guid_key(e.get('objectGuid'))}
+			records = [r for r in records if guid_key(r.get('blueprintGuid')) in stock]
+		elif section == 'assets':
+			built = {e.get('name') for e in ebx}
+			records = [r for r in records if 'MapEditorAssets/%s' % r.get('name') not in built]
+		if not records:
+			continue
+		names = _names(data) if names is None else names
+		out.setdefault(UNBUILT_SECTIONS.get(section, 'unknown section %r' % section), []).extend(
+			_record_name(record, names) for record in records)
+
+	return out
+
+
+def describe_unbuilt(unbuilt, limit=20) -> list:
+	"""One line per kind with its count, then the names."""
+	lines = []
+	for kind in sorted(unbuilt):
+		lines.append('%d %s:' % (len(unbuilt[kind]), kind))
+		lines += ['  ' + name for name in unbuilt[kind][:limit]]
+		if len(unbuilt[kind]) > limit:
+			lines.append('  ... and %d more' % (len(unbuilt[kind]) - limit))
+	return lines
