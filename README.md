@@ -10,6 +10,23 @@ byte-identical.
 - git and a [.NET SDK](https://dotnet.microsoft.com/download) matching Rime's `TargetFramework` (currently .NET 10),
   to build Rime
 
+## Install
+
+With [pipx](https://pipx.pypa.io), without a checkout:
+
+```bash
+pipx install git+https://github.com/BF3RM/LevelLoaderGen.git
+```
+
+This adds one command, `levelloader-gen`. It works in the current directory, like the scripts below:
+
+| Installed | In a checkout |
+|---|---|
+| `levelloader-gen <mod_name> <mod_version>` | `python generate.py <mod_name> <mod_version>` |
+| `levelloader-gen rime build` | `python rime.py build` |
+| `levelloader-gen report` | `python report.py` |
+| `levelloader-gen install <mod> <Admin/Mods>` | `python install.py <mod> <Admin/Mods>` |
+
 ## Rime
 
 The bundles are compiled by [Rime](https://github.com/ModdersLink/Rime), built from source at the commit pinned

@@ -56,6 +56,18 @@ jobs:
           python ../report.py -i in -m mods/ci-levelloader --intermediate intermediate | tee report.md
           cat report.md >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Installed command builds the same mod
+        run: |
+          pipx install .
+          mkdir -p build/installed
+          cp -r tests/fixtures/in build/installed/in
+          cd build/installed
+          levelloader-gen --rimepath ../../rime ci-levelloader 0.0.0-ci
+          levelloader-gen report -i in -m mods/ci-levelloader
+          levelloader-gen install mods/ci-levelloader server
+          diff -r ../mods/ci-levelloader mods/ci-levelloader
+          diff -r mods/ci-levelloader server/ci-levelloader
+
       - name: Reproducible build
         run: tests/reproducible.sh tests/fixtures/in rime
 
