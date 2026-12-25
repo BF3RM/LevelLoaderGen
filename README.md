@@ -95,6 +95,10 @@ one child of one instance, so the generator checks that each child sits where it
 local transform is the same in every instance of that prefab) and refuses the save otherwise. A child whose
 parent was deleted (an orphan) is left out, as MapEditor itself does.
 
+A child whose fields or variation were changed is an object of its own in the save, which names the child it
+came from. That one is excluded in the prefab, and the same child of the other placed instances is built on its
+own. Instances of that prefab that the level itself places are not in the save and lose the child, see below.
+
 ### Children of level prefabs
 
 A level object that lives inside one of the level's prefabs is excluded in that prefab's partition. That

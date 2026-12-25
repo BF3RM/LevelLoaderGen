@@ -235,8 +235,7 @@ def process_save_file(json_save: dict, world_part_data_name: str, variation_map:
 		# says, or the baked level keeps the untouched vanilla object AND adds ours on top of it --
 		# which looks exactly like "my override did nothing".
 		original = save_model.original_ref(obj)
-		if category in save_model.EXCLUDES_ORIGINAL or (
-				obj.get('origin') == save_model.ORIGIN_CUSTOM and original.get('instanceGuid')):
+		if save_model.excludes_original(obj, category):
 			if original.get('partitionGuid') and original.get('instanceGuid'):
 				_exclude(vanilla_rods, original)
 			elif category in save_model.EXCLUDES_ORIGINAL:

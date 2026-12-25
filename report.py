@@ -109,7 +109,7 @@ def check_save(save, intermediate, mod_dir):
 				why = 'transform differs'
 			if why is None and obj.get('variation') not in (None, 0) and not rod.get('ObjectVariation'):
 				why = 'variation %s lost' % obj['variation']
-			if why is None and category in sm.EXCLUDES_ORIGINAL and original_key not in excluded:
+			if why is None and sm.excludes_original(obj, category) and original_key not in excluded:
 				why = 'original not excluded'
 			count(category, why is None, guid, why)
 		elif category in sm.EXCLUDES_ORIGINAL:
