@@ -363,6 +363,278 @@
   },
   {
    "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-000000000004",
+    "name": "Synthetic/PartsPrefab",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000004",
+    "typeName": "SpatialPrefabBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000006",
+   "name": "Synthetic/PartsPrefab",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 6,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 80,
+     "y": 50,
+     "z": 20
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000000A",
+    "name": "Synthetic/Blueprint_10",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000000A",
+    "typeName": "ObjectBlueprint"
+   },
+   "changedFields": [
+    "transform"
+   ],
+   "guid": "F1C70000-0000-0000-0000-00000000000D",
+   "name": "Synthetic/Blueprint_10",
+   "origin": 3,
+   "originalRef": {
+    "instanceGuid": "F1C70000-00D0-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000004",
+    "typeName": "ReferenceObjectData"
+   },
+   "parentData": {
+    "guid": "F1C70000-0000-0000-0000-000000000006",
+    "partitionGuid": "nil",
+    "primaryInstanceGuid": "F1C70000-0000-0000-0000-000000000006",
+    "typeName": "SpatialPrefabBlueprint"
+   },
+   "timeStamp": 13,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 85,
+     "y": 50,
+     "z": 20
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000000A",
+    "name": "Synthetic/Blueprint_10",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000000A",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-00000000000E",
+   "isDeleted": true,
+   "name": "Synthetic/Blueprint_10",
+   "origin": 3,
+   "originalRef": {
+    "instanceGuid": "F1C70000-00D0-0000-0000-000000000002",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000004",
+    "typeName": "ReferenceObjectData"
+   },
+   "parentData": {
+    "guid": "F1C70000-0000-0000-0000-000000000006",
+    "partitionGuid": "nil",
+    "primaryInstanceGuid": "F1C70000-0000-0000-0000-000000000006",
+    "typeName": "SpatialPrefabBlueprint"
+   },
+   "timeStamp": 14,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 82,
+     "y": 50,
+     "z": 20
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000000A",
+    "name": "Synthetic/Blueprint_10",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000000A",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-00000000000F",
+   "name": "Synthetic/Blueprint_10",
+   "origin": 2,
+   "originalRef": {
+    "instanceGuid": "F1C70000-00D0-0000-0000-000000000003",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000004",
+    "typeName": "ReferenceObjectData"
+   },
+   "parentData": {
+    "guid": "F1C70000-0000-0000-0000-000000000006",
+    "partitionGuid": "nil",
+    "primaryInstanceGuid": "F1C70000-0000-0000-0000-000000000006",
+    "typeName": "SpatialPrefabBlueprint"
+   },
+   "timeStamp": 15,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 83,
+     "y": 50,
+     "z": 20
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-000000000004",
+    "name": "Synthetic/PartsPrefab",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000004",
+    "typeName": "SpatialPrefabBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000007",
+   "isEnabled": false,
+   "name": "Synthetic/PartsPrefab",
+   "origin": 2,
+   "parentData": {
+    "guid": "F1C70000-00A2-0000-0000-000000000001",
+    "partitionGuid": "F1C70000-00A0-0000-0000-000000000001",
+    "primaryInstanceGuid": "F1C70000-00A1-0000-0000-000000000001",
+    "typeName": "WorldPartData"
+   },
+   "timeStamp": 7,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 90,
+     "y": 50,
+     "z": 20
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
+    "instanceGuid": "F1C70000-00B1-0000-0000-00000000000A",
+    "name": "Synthetic/Blueprint_10",
+    "partitionGuid": "F1C70000-00B0-0000-0000-00000000000A",
+    "typeName": "ObjectBlueprint"
+   },
+   "guid": "F1C70000-0000-0000-0000-000000000010",
+   "isEnabled": false,
+   "name": "Synthetic/Blueprint_10",
+   "origin": 3,
+   "originalRef": {
+    "instanceGuid": "F1C70000-00D0-0000-0000-000000000004",
+    "partitionGuid": "F1C70000-00B0-0000-0000-000000000004",
+    "typeName": "ReferenceObjectData"
+   },
+   "parentData": {
+    "guid": "F1C70000-0000-0000-0000-000000000007",
+    "partitionGuid": "nil",
+    "primaryInstanceGuid": "F1C70000-0000-0000-0000-000000000007",
+    "typeName": "SpatialPrefabBlueprint"
+   },
+   "timeStamp": 16,
+   "transform": {
+    "forward": {
+     "x": 0,
+     "y": 0,
+     "z": 1.0
+    },
+    "left": {
+     "x": 1.0,
+     "y": 0,
+     "z": 0
+    },
+    "trans": {
+     "x": 94,
+     "y": 50,
+     "z": 20
+    },
+    "up": {
+     "x": 0,
+     "y": 1.0,
+     "z": 0
+    }
+   },
+   "variation": 0
+  },
+  {
+   "blueprintCtrRef": {
     "instanceGuid": "F1C70000-00B1-0000-0000-000000000014",
     "name": "Synthetic/Blueprint_20",
     "partitionGuid": "F1C70000-00B0-0000-0000-000000000014",
@@ -589,6 +861,324 @@
     ],
     "$name": "CustomBlueprints/f1c70000-0000-0000-0000-000000000004",
     "$primaryInstance": "F1C70000-0000-0000-0000-000000000004"
+   }
+  },
+  {
+   "name": "CustomBlueprints/f1c70000-0000-0000-0000-000000000006",
+   "objectGuid": "F1C70000-0000-0000-0000-000000000006",
+   "partition": {
+    "$guid": "F1C70000-0000-0000-0000-000000000006",
+    "$instances": [
+     {
+      "$fields": {
+       "Name": {
+        "$type": "CString",
+        "$value": "Synthetic/PartsPrefab"
+       },
+       "Objects": {
+        "$array": true,
+        "$ref": true,
+        "$type": "GameObjectData",
+        "$value": [
+         {
+          "$instanceGuid": "F1C70000-00F0-0000-0000-000000000002",
+          "$partitionGuid": "00000000-0000-0000-0000-000000000000"
+         },
+         {
+          "$instanceGuid": "F1C70000-00F0-0000-0000-000000000003",
+          "$partitionGuid": "00000000-0000-0000-0000-000000000000"
+         },
+         {
+          "$instanceGuid": "F1C70000-00F0-0000-0000-000000000004",
+          "$partitionGuid": "00000000-0000-0000-0000-000000000000"
+         }
+        ]
+       }
+      },
+      "$guid": "F1C70000-0000-0000-0000-000000000006",
+      "$type": "SpatialPrefabBlueprint"
+     },
+     {
+      "$fields": {
+       "Blueprint": {
+        "$ref": true,
+        "$type": "Blueprint",
+        "$value": {
+         "$instanceGuid": "F1C70000-00B1-0000-0000-00000000000A",
+         "$partitionGuid": "F1C70000-00B0-0000-0000-00000000000A"
+        }
+       },
+       "BlueprintTransform": {
+        "$type": "LinearTransform",
+        "$value": {
+         "forward": {
+          "$type": "Vec3",
+          "$value": {
+           "x": {
+            "$type": "Single",
+            "$value": 0
+           },
+           "y": {
+            "$type": "Single",
+            "$value": 0
+           },
+           "z": {
+            "$type": "Single",
+            "$value": 1
+           }
+          }
+         },
+         "right": {
+          "$type": "Vec3",
+          "$value": {
+           "x": {
+            "$type": "Single",
+            "$value": 1
+           },
+           "y": {
+            "$type": "Single",
+            "$value": 0
+           },
+           "z": {
+            "$type": "Single",
+            "$value": 0
+           }
+          }
+         },
+         "trans": {
+          "$type": "Vec3",
+          "$value": {
+           "x": {
+            "$type": "Single",
+            "$value": 5
+           },
+           "y": {
+            "$type": "Single",
+            "$value": 0
+           },
+           "z": {
+            "$type": "Single",
+            "$value": 0
+           }
+          }
+         },
+         "up": {
+          "$type": "Vec3",
+          "$value": {
+           "x": {
+            "$type": "Single",
+            "$value": 0
+           },
+           "y": {
+            "$type": "Single",
+            "$value": 1
+           },
+           "z": {
+            "$type": "Single",
+            "$value": 0
+           }
+          }
+         }
+        }
+       },
+       "Excluded": {
+        "$type": "Boolean",
+        "$value": false
+       }
+      },
+      "$guid": "F1C70000-00F0-0000-0000-000000000002",
+      "$type": "ReferenceObjectData"
+     },
+     {
+      "$fields": {
+       "Blueprint": {
+        "$ref": true,
+        "$type": "Blueprint",
+        "$value": {
+         "$instanceGuid": "F1C70000-00B1-0000-0000-00000000000A",
+         "$partitionGuid": "F1C70000-00B0-0000-0000-00000000000A"
+        }
+       },
+       "BlueprintTransform": {
+        "$type": "LinearTransform",
+        "$value": {
+         "forward": {
+          "$type": "Vec3",
+          "$value": {
+           "x": {
+            "$type": "Single",
+            "$value": 0
+           },
+           "y": {
+            "$type": "Single",
+            "$value": 0
+           },
+           "z": {
+            "$type": "Single",
+            "$value": 1
+           }
+          }
+         },
+         "right": {
+          "$type": "Vec3",
+          "$value": {
+           "x": {
+            "$type": "Single",
+            "$value": 1
+           },
+           "y": {
+            "$type": "Single",
+            "$value": 0
+           },
+           "z": {
+            "$type": "Single",
+            "$value": 0
+           }
+          }
+         },
+         "trans": {
+          "$type": "Vec3",
+          "$value": {
+           "x": {
+            "$type": "Single",
+            "$value": 2
+           },
+           "y": {
+            "$type": "Single",
+            "$value": 0
+           },
+           "z": {
+            "$type": "Single",
+            "$value": 0
+           }
+          }
+         },
+         "up": {
+          "$type": "Vec3",
+          "$value": {
+           "x": {
+            "$type": "Single",
+            "$value": 0
+           },
+           "y": {
+            "$type": "Single",
+            "$value": 1
+           },
+           "z": {
+            "$type": "Single",
+            "$value": 0
+           }
+          }
+         }
+        }
+       },
+       "Excluded": {
+        "$type": "Boolean",
+        "$value": true
+       }
+      },
+      "$guid": "F1C70000-00F0-0000-0000-000000000003",
+      "$type": "ReferenceObjectData"
+     },
+     {
+      "$fields": {
+       "Blueprint": {
+        "$ref": true,
+        "$type": "Blueprint",
+        "$value": {
+         "$instanceGuid": "F1C70000-00B1-0000-0000-00000000000A",
+         "$partitionGuid": "F1C70000-00B0-0000-0000-00000000000A"
+        }
+       },
+       "BlueprintTransform": {
+        "$type": "LinearTransform",
+        "$value": {
+         "forward": {
+          "$type": "Vec3",
+          "$value": {
+           "x": {
+            "$type": "Single",
+            "$value": 0
+           },
+           "y": {
+            "$type": "Single",
+            "$value": 0
+           },
+           "z": {
+            "$type": "Single",
+            "$value": 1
+           }
+          }
+         },
+         "right": {
+          "$type": "Vec3",
+          "$value": {
+           "x": {
+            "$type": "Single",
+            "$value": 1
+           },
+           "y": {
+            "$type": "Single",
+            "$value": 0
+           },
+           "z": {
+            "$type": "Single",
+            "$value": 0
+           }
+          }
+         },
+         "trans": {
+          "$type": "Vec3",
+          "$value": {
+           "x": {
+            "$type": "Single",
+            "$value": 3
+           },
+           "y": {
+            "$type": "Single",
+            "$value": 0
+           },
+           "z": {
+            "$type": "Single",
+            "$value": 0
+           }
+          }
+         },
+         "up": {
+          "$type": "Vec3",
+          "$value": {
+           "x": {
+            "$type": "Single",
+            "$value": 0
+           },
+           "y": {
+            "$type": "Single",
+            "$value": 1
+           },
+           "z": {
+            "$type": "Single",
+            "$value": 0
+           }
+          }
+         }
+        }
+       },
+       "Excluded": {
+        "$type": "Boolean",
+        "$value": true
+       }
+      },
+      "$guid": "F1C70000-00F0-0000-0000-000000000004",
+      "$type": "ReferenceObjectData"
+     }
+    ],
+    "$name": "CustomBlueprints/f1c70000-0000-0000-0000-000000000006",
+    "$parts": {
+     "F1C70000-0000-0000-0000-00000000000D": "F1C70000-00F0-0000-0000-000000000002",
+     "F1C70000-0000-0000-0000-00000000000E": "F1C70000-00F0-0000-0000-000000000003",
+     "F1C70000-0000-0000-0000-00000000000F": "F1C70000-00F0-0000-0000-000000000004"
+    },
+    "$primaryInstance": "F1C70000-0000-0000-0000-000000000006"
    }
   }
  ],

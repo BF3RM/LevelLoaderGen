@@ -80,7 +80,7 @@ class Process(unittest.TestCase):
         own = ebx_json.level_guid('CustomLevels/MP_001/ConquestLarge0', 'worldpart-reference')
         rods = {k for k, v in ebx['Instances'].items() if 'BlueprintTransform' in v and k != own}
         g = 'f1c70000-0000-0000-0000-0000000000'
-        self.assertEqual(rods, {g + n for n in ('01', '02', '03', '04', '14', '16')})
+        self.assertEqual(rods, {g + n for n in ('01', '02', '03', '04', '06', '0f', '14', '16')})
         gone = {i.lower() for v in excluded.values() for i in v}
         self.assertEqual(gone, {'f1c70000-00e0-0000-0000-00000000000%d' % n for n in (1, 2, 3, 4)})
         # the moved prefab child is excluded in ITS prefab's partition, not the level's
@@ -142,6 +142,55 @@ class Process(unittest.TestCase):
         self.assertIn(changed['originalRef']['instanceGuid'], excluded[changed['originalRef']['partitionGuid']])
         self.assertIn(g + '0a', ebx['Instances'])
         self.assertIn(g + '0b', ebx['Instances'])
+
+    def test_changed_parts_come_from_the_prefabs_own_blueprint(self):
+        save = load('MP_001_Synthetic.json')
+        g = 'f1c70000-0000-0000-0000-0000000000'
+        copies = 'F1C70000-00F0-0000-0000-00000000000'
+        replaced = next(o for o in save['data'] if o['guid'].endswith('0F'))
+        # another placed instance of the prefab, with the part that is replaced in the first one
+        other = next(o for o in save['data'] if o['guid'].endswith('02'))
+        other['blueprintCtrRef'] = next(o for o in save['data'] if o['guid'].endswith('06'))['blueprintCtrRef']
+        next(o for o in save['data'] if o['guid'].endswith('0A'))['originalRef'] = replaced['originalRef']
+        ebx, excluded = self.bake(save)
+        prefab = ebx['Instances'][g + '06']
+        self.assertEqual(prefab['Blueprint']['InstanceGuid'], g + '06')
+        # the moved and the deleted one are built, or not, by the prefab; the replaced one is an object
+        self.assertNotIn(g + '0d', ebx['Instances'])
+        self.assertNotIn(g + '0e', ebx['Instances'])
+        self.assertIn(g + '0f', ebx['Instances'])
+        # nothing is taken out of the shared prefab, so the other instance still has all its parts
+        self.assertNotIn(replaced['originalRef']['partitionGuid'], excluded)
+        self.assertNotIn(g + '0a', ebx['Instances'])
+        registry = next(i for i in ebx['Instances'].values() if i['$type'] == 'RegistryContainer')
+        registered = [r['InstanceGuid'].upper() for r in registry['ReferenceObjectRegistry']]
+        self.assertEqual([registered.count(copies + n) for n in '234'], [1, 1, 1])
+
+    def test_a_disabled_prefab_leaves_nothing(self):
+        ebx, _ = self.bake(load('MP_001_Synthetic.json'))
+        self.assertNotIn('f1c70000-0000-0000-0000-000000000007', ebx['Instances'])
+        self.assertNotIn('f1c70000-0000-0000-0000-000000000010', ebx['Instances'])
+
+    def test_a_part_change_that_is_not_in_the_blueprint_refuses(self):
+        def refuses(change, reason='custom-child-edited'):
+            save = load('MP_001_Synthetic.json')
+            row = next(e for e in save['ebx'] if '$parts' in e['partition'])
+            change(save, row)
+            with self.assertRaisesRegex(ebx_json.UnrepresentableObjects, reason):
+                self.bake(save)
+
+        def reference(row, n):
+            return row['partition']['$instances'][n]['$fields']
+
+        refuses(lambda save, row: save['ebx'].remove(row))          # saved by an older MapEditor
+        refuses(lambda save, row: row['partition'].pop('$parts'))
+        refuses(lambda save, row: reference(row, 1)['BlueprintTransform']['$value']['trans']['$value']['x'].update({'$value': 1}))
+        refuses(lambda save, row: reference(row, 2)['Excluded'].update({'$value': False}))
+        # a blueprint-wide edit of the same prefab would be missing in the copy
+        prefab = next(o for o in load('MP_001_Synthetic.json')['data'] if o['guid'].endswith('06'))['blueprintCtrRef']
+        refuses(lambda save, row: save['ebx'].append({'objectGuid': '', 'name': 'x', 'partition': {
+            '$guid': prefab['partitionGuid'], '$primaryInstance': prefab['instanceGuid'], '$instances': [
+                {'$type': 'SpatialPrefabBlueprint', '$guid': prefab['instanceGuid'], '$fields': {}}]}}), 'changed-parts-of-an-edited-blueprint')
 
     def test_child_of_another_prefab_with_the_same_guids_is_not_restored(self):
         # a different prefab (another partition) carrying ReferenceObjectData with the same instance guids is

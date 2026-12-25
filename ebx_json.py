@@ -205,22 +205,16 @@ def process_save_file(json_save: dict, world_part_data_name: str, variation_map:
 	registered_blueprints = set()
 	unrepresentable = []
 
-	# A custom child moved away from where its prefab puts it cannot be expressed by pointing at
-	# the stock prefab. MapEditor cannot do that today (it saves children but never moves them),
-	# so this is a guard, not a feature: if it ever happens the build says so instead of shipping
-	# the child where the prefab, not the mapper, put it.
-	_, _, moved_children = save_model.child_consistency(data, by_guid)
-	moved_children = set(moved_children)
-	restored = save_model.restored_children(data, by_guid)
+	# A custom child changed on its own cannot be expressed by pointing at the stock prefab. Such a prefab
+	# comes with a blueprint of its own that has the change in it. If it does not, the build says so instead
+	# of shipping the child as the prefab, not the mapper, has it.
+	parts = save_model.part_references(
+		json_save, lambda guid: overrides[guid][2]['Instances'] if guid in overrides else None)
+	copied_prefabs = {overrides[guid][0] for guid in (
+		save_model.guid_key(e.get('objectGuid')) for e in json_save.get('ebx') or [] if (e.get('partition') or {}).get('$parts'))
+		if guid in overrides}
 
-	for obj in data:
-		category = save_model.classify(obj, by_guid)
-
-		if category == save_model.CUSTOM_CHILD and save_model.guid_key(obj['guid']) in moved_children:
-			category = save_model.CUSTOM_CHILD_EDITED
-		elif category == save_model.CUSTOM_CHILD and save_model.guid_key(obj['guid']) in restored:
-			category = save_model.CUSTOM_CHILD_RESTORED
-
+	for obj, category in zip(data, save_model.categorize(data, by_guid, parts)):
 		if category in save_model.UNREPRESENTABLE:
 			unrepresentable.append((category, obj.get('guid'), obj.get('name')))
 			continue
@@ -235,7 +229,7 @@ def process_save_file(json_save: dict, world_part_data_name: str, variation_map:
 		# says, or the baked level keeps the untouched vanilla object AND adds ours on top of it --
 		# which looks exactly like "my override did nothing".
 		original = save_model.original_ref(obj)
-		if save_model.excludes_original(obj, category):
+		if save_model.excludes_original(obj, category, by_guid, parts):
 			if original.get('partitionGuid') and original.get('instanceGuid'):
 				_exclude(vanilla_rods, original)
 			elif category in save_model.EXCLUDES_ORIGINAL:
@@ -265,9 +259,14 @@ def process_save_file(json_save: dict, world_part_data_name: str, variation_map:
 		# per-instance override, which is more specific and wins.
 		bp_wide = None
 
+		bp_key = str(obj['blueprintCtrRef'].get('instanceGuid', '')).lower()
+
 		if override is None:
-			bp_key = str(obj['blueprintCtrRef'].get('instanceGuid', '')).lower()
 			bp_wide = blueprint_wide.get(bp_key)
+		elif override[0] in copied_prefabs and bp_key in blueprint_wide:
+			# What the copy did not change is the game's own, without what was applied to the blueprint.
+			unrepresentable.append(('changed-parts-of-an-edited-blueprint', obj.get('guid'), obj.get('name')))
+			continue
 
 		def register(partition_guid, instance_guid):
 			# Once per blueprint: the registry is a set as far as the engine is concerned, and
@@ -295,6 +294,14 @@ def process_save_file(json_save: dict, world_part_data_name: str, variation_map:
 			# world -- no error, it is just missing. (Observed: every overridden light pole vanished
 			# from the baked level while unoverridden ones were fine.)
 			register(override_partition_guid, override_partition['PrimaryInstanceGuid'])
+
+			# The copies inside it as well: a nested prefab, and the references to changed children.
+			if override_partition_guid in copied_prefabs:
+				for guid, instance in sorted(override_partition['Instances'].items()):
+					if instance['$type'].endswith('Blueprint'):
+						register(override_partition_guid, guid)
+					elif instance['$type'].endswith('ReferenceObjectData'):
+						rc['ReferenceObjectRegistry'].append({'PartitionGuid': override_partition_guid, 'InstanceGuid': guid})
 		else:
 			reference_object_data['Blueprint']['InstanceGuid'] = obj['blueprintCtrRef']['instanceGuid']
 			reference_object_data['Blueprint']['PartitionGuid'] = obj['blueprintCtrRef']['partitionGuid']
@@ -353,6 +360,8 @@ def process_save_file(json_save: dict, world_part_data_name: str, variation_map:
 		lines = ['  %s %s %s' % entry for entry in unrepresentable[:20]]
 		message = ('%s: %d object(s) cannot be baked as the mapper made them:\n%s'
 				   % (bundle_name, len(unrepresentable), '\n'.join(lines)))
+		if any(entry[0] == save_model.CUSTOM_CHILD_EDITED for entry in unrepresentable):
+			message += '\n(a changed part of a placed prefab: load the project in a current MapEditor and save it again)'
 		if not allow_drops:
 			raise UnrepresentableObjects(message + '\n(--allow-drops bakes the rest and leaves these out)')
 		print('  ! ' + message)
