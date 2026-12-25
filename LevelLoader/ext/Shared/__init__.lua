@@ -3,6 +3,7 @@
 ---@field CLIENT_TIMEOUT number
 Config = require "__shared/Config"
 local Terrain = require "__shared/Terrain"
+local MissingContent = require "__shared/MissingContent"
 
 BUNDLE_PREFIX = 'CustomLevels'
 
@@ -227,6 +228,18 @@ Events:Subscribe('Partition:Loaded', function(p_Partition)
 		end
 
 		if m_LazyLoadedCount == 0 then _PatchLevel(s_LevelName) end
+	end
+end)
+
+-- Everything is loaded now, so what is still missing stays missing
+Events:Subscribe('Level:Loaded', function(p_LevelName, p_GameMode)
+	if m_LevelRODMap == nil then return end
+
+	local s_Path = GetBundlePath(p_LevelName:gsub(".*/", "") .. '/' .. p_GameMode)
+	local s_Warning = MissingContent.Check(BUNDLE_PREFIX .. '/' .. s_Path)
+
+	if s_Warning then
+		print(s_Warning, true)
 	end
 end)
 
