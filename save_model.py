@@ -15,8 +15,10 @@ Origins (MapEditor ext/Shared/Enums/Enums.lua, GameObjectOriginType):
 CustomChild entries are written for EVERY child of every custom prefab (GameObject:IsUserModified
 returns true for them unconditionally), not because the mapper touched them. The parent's
 ReferenceObjectData instantiates its blueprint, and with it every child, so a child is already in
-the baked level through its parent. Emitting it again would place it twice. What the generator must
-check instead is that nothing about a child differs from its blueprint -- see child_is_stock().
+the baked level through its parent. Emitting it again would place it twice. A child the mapper did
+change (moved, disabled, deleted) cannot come from the shared blueprint: MapEditor saves such a prefab
+with a blueprint of its own that has the changes in it, and says which ReferenceObjectData in there is
+which child (`$parts`). The generator checks that the change really is in there -- see categorize().
 """
 
 ORIGIN_VANILLA = 1
@@ -31,7 +33,10 @@ CUSTOM = 'custom'                              # placed by the mapper -> one Ref
 CUSTOM_REMOVED = 'custom-removed'              # placed, then deleted/disabled -> nothing
 CUSTOM_CHILD = 'custom-child'                  # part of a custom prefab -> carried by its parent
 CUSTOM_CHILD_ORPHAN = 'custom-child-orphan'    # its parent is gone from the save -> nothing
-CUSTOM_CHILD_EDITED = 'custom-child-edited'    # differs from its blueprint -> NOT representable
+CUSTOM_CHILD_GONE = 'custom-child-gone'        # the prefab it is in was deleted or disabled -> nothing
+CUSTOM_CHILD_CHANGED = 'custom-child-changed'  # moved -> its place is in its prefab's own blueprint
+CUSTOM_CHILD_REMOVED = 'custom-child-removed'  # deleted/disabled -> excluded in its prefab's own blueprint
+CUSTOM_CHILD_EDITED = 'custom-child-edited'    # differs from its blueprint, which has no such change -> NOT representable
 CUSTOM_CHILD_RESTORED = 'custom-child-restored'  # its prefab's child ROD is excluded for another instance -> own ROD
 VANILLA_MOVED = 'vanilla-moved'                # level object moved -> original excluded + new ROD
 VANILLA_DELETED = 'vanilla-deleted'            # level object deleted/disabled -> original excluded
@@ -47,6 +52,7 @@ INTENTIONALLY_ABSENT = {
 	CUSTOM_REMOVED: 'deleted or disabled by the mapper',
 	CUSTOM_CHILD: 'instantiated by its parent prefab ReferenceObjectData',
 	CUSTOM_CHILD_ORPHAN: 'its parent was deleted; MapEditor does not restore it either',
+	CUSTOM_CHILD_GONE: 'the prefab it is in was deleted or disabled',
 }
 # A category the bake cannot express. The generator refuses these unless told to drop them.
 UNREPRESENTABLE = {CUSTOM_CHILD_EDITED, UNKNOWN}
@@ -86,7 +92,20 @@ def index_save(data):
 	return {guid_key(o.get('guid')): o for o in data}
 
 
+def in_removed_prefab(obj, by_guid) -> bool:
+	"""Whether a prefab that an object is in, directly or further up, is not built."""
+	seen = set()
+	parent = by_guid.get(parent_guid(obj))
+	while parent is not None and guid_key(parent.get('guid')) not in seen:
+		if is_removed(parent):
+			return True
+		seen.add(guid_key(parent.get('guid')))
+		parent = by_guid.get(parent_guid(parent))
+	return False
+
+
 def classify(obj, by_guid) -> str:
+	"""The category of an object by its own record. categorize() decides the ones that depend on others."""
 	origin = obj.get('origin')
 
 	if origin == ORIGIN_CUSTOM:
@@ -95,7 +114,9 @@ def classify(obj, by_guid) -> str:
 	if origin == ORIGIN_CUSTOM_CHILD:
 		if parent_guid(obj) not in by_guid:
 			return CUSTOM_CHILD_ORPHAN
-		if is_removed(obj) or obj.get('overrides'):
+		if in_removed_prefab(obj, by_guid):
+			return CUSTOM_CHILD_GONE
+		if is_removed(obj) or obj.get('overrides') or 'transform' in (obj.get('changedFields') or []):
 			return CUSTOM_CHILD_EDITED
 		return CUSTOM_CHILD
 
@@ -196,18 +217,57 @@ def child_consistency(data, by_guid, tolerance=0.02):
 	return comparable, len(groups), inconsistent
 
 
-def excludes_original(obj, category) -> bool:
+def part_references(json_save, instances_of) -> dict:
+	"""{child guid: its ReferenceObjectData} for the prefabs that are saved with a blueprint of their own because
+	of changes on their children. instances_of(object guid) gives the instances of that built partition, by guid
+	key, or None: the generator passes what it converted, the report what it finds on disk."""
+	parts = {}
+	for entry in json_save.get('ebx') or []:
+		named = (entry.get('partition') or {}).get('$parts')
+		instances = instances_of(guid_key(entry.get('objectGuid'))) if isinstance(named, dict) else None
+		for child, reference in (named or {}).items() if instances else ():
+			if guid_key(reference) in instances:
+				parts[guid_key(child)] = instances[guid_key(reference)]
+	return parts
+
+
+def part_problem(obj, by_guid, reference, tolerance=0.02):
+	"""What a child's ReferenceObjectData in its prefab's own blueprint has wrong, or None."""
+	if is_removed(obj) or obj.get('origin') == ORIGIN_CUSTOM:
+		return None if reference.get('Excluded') is True else 'still built by its prefab'
+	if reference.get('Excluded') is True:
+		return 'not built by its prefab'
+	local = local_transform(obj, by_guid[parent_guid(obj)])
+	try:
+		built = to_matrix({'left': reference['BlueprintTransform']['right'], **reference['BlueprintTransform']})
+	except (KeyError, TypeError):
+		return 'has no transform in its prefab'
+	if local is None or max(abs(built[i][j] - local[i][j]) for i in range(4) for j in range(4)) > tolerance:
+		return 'at another place in its prefab'
+	return None
+
+
+def excludes_original(obj, category, by_guid, parts) -> bool:
 	"""Whether the ReferenceObjectData an object came from must go. A changed object (EBX fields, variation) is
-	saved as Custom but still names the one it replaced: in the level, or in the prefab it is a child of."""
-	return category in EXCLUDES_ORIGINAL or (obj.get('origin') == ORIGIN_CUSTOM and bool(original_ref(obj)))
+	saved as Custom but still names the one it replaced: in the level, or in the prefab it is a child of. When
+	that prefab has a blueprint of its own, the child is excluded in there and stays in the shared one."""
+	if category in EXCLUDES_ORIGINAL:
+		return True
+	return obj.get('origin') == ORIGIN_CUSTOM and bool(original_ref(obj)) and not in_removed_prefab(obj, by_guid) \
+		and not carried_by_prefab(obj, by_guid, parts)
 
 
-def excluded_refs(data, by_guid) -> set:
+def carried_by_prefab(obj, by_guid, parts) -> bool:
+	guid = guid_key(obj.get('guid'))
+	return guid in parts and part_problem(obj, by_guid, parts[guid]) is None
+
+
+def excluded_refs(data, by_guid, parts=()) -> set:
 	"""(partition, instance) of every ReferenceObjectData the save's edits exclude."""
 	out = set()
 	for obj in data:
 		ref = original_ref(obj)
-		if ref and excludes_original(obj, classify(obj, by_guid)):
+		if ref and excludes_original(obj, classify(obj, by_guid), by_guid, parts):
 			out.add((guid_key(ref['partitionGuid']), guid_key(ref['instanceGuid'])))
 	return out
 
@@ -229,17 +289,38 @@ def lost_to_exclusion(obj, by_guid, excluded) -> bool:
 	return guid_key((parent.get('blueprintCtrRef') or {}).get('partitionGuid')) == guid_key(ref['partitionGuid'])
 
 
-def restored_children(data, by_guid) -> set:
-	"""Custom children lost to an edit of the same child elsewhere (lost_to_exclusion), by guid key: the save holds where each
-	one is, so it is emitted as its own ReferenceObjectData instead (custom-child-restored)."""
-	excluded = excluded_refs(data, by_guid)
+def restored_children(data, by_guid, parts=()) -> set:
+	"""Custom children lost to an edit of the same child elsewhere (lost_to_exclusion), by guid key: the save
+	holds where each one is, so it is emitted as its own ReferenceObjectData instead (custom-child-restored).
+	A child whose ReferenceObjectData is a copy in its prefab's own blueprint is not lost."""
+	excluded = excluded_refs(data, by_guid, parts)
 	if not excluded:
 		return set()
 	return {guid_key(obj['guid']) for obj in data
-			if classify(obj, by_guid) == CUSTOM_CHILD and lost_to_exclusion(obj, by_guid, excluded)}
+			if classify(obj, by_guid) == CUSTOM_CHILD and guid_key(obj['guid']) not in parts
+			and lost_to_exclusion(obj, by_guid, excluded)}
+
+
+def categorize(data, by_guid, parts) -> list:
+	"""The category of every object, in the order of `data`."""
+	# Not the children with a ReferenceObjectData of their own: those are checked against that one.
+	_, _, moved = child_consistency([obj for obj in data if guid_key(obj.get('guid')) not in parts], by_guid)
+	moved = set(moved)
+	restored = restored_children(data, by_guid, parts)
+	categories = []
+
 	for obj in data:
-		if classify(obj, by_guid) == CUSTOM_CHILD:
-			ref = original_ref(obj)
-			if ref and (guid_key(ref['partitionGuid']), guid_key(ref['instanceGuid'])) in excluded:
-				out.add(guid_key(obj['guid']))
-	return out
+		category = classify(obj, by_guid)
+		guid = guid_key(obj.get('guid'))
+
+		if category == CUSTOM_CHILD and guid in moved:
+			category = CUSTOM_CHILD_EDITED
+		elif category == CUSTOM_CHILD and guid in restored:
+			category = CUSTOM_CHILD_RESTORED
+
+		if category == CUSTOM_CHILD_EDITED and not obj.get('overrides') and carried_by_prefab(obj, by_guid, parts):
+			category = CUSTOM_CHILD_REMOVED if is_removed(obj) else CUSTOM_CHILD_CHANGED
+
+		categories.append(category)
+
+	return categories

@@ -66,6 +66,7 @@ Every object category a save can hold, and what the build does with it:
 |---|---|
 | custom object | a ReferenceObjectData with the save's guid, blueprint, transform and variation |
 | custom prefab child | nothing of its own: the parent prefab's ReferenceObjectData instantiates it (see below) |
+| custom prefab child moved/deleted/disabled | the prefab gets its own blueprint with that change in it; the other instances keep the shared one |
 | custom object deleted/disabled | nothing |
 | level object moved | the level's original excluded, and a ReferenceObjectData at the new transform |
 | level object deleted/disabled | the level's original excluded |
@@ -74,8 +75,8 @@ Every object category a save can hold, and what the build does with it:
 | blueprint-wide EBX override | its own partition; every ReferenceObjectData this build emits for that blueprint points at it |
 | terrain stroke | `Levels/<map>/<map>_<mode>_Terrain.lua`, applied at runtime (see below) |
 
-The generator **refuses** to build a save holding something it cannot express (a custom child that was
-moved or edited away from its prefab, an unknown variation, more objects than `IndexInBlueprint` can number)
+The generator **refuses** to build a save holding something it cannot express (a changed custom
+child whose change is not in its prefab's own blueprint, an unknown variation, more objects than `IndexInBlueprint` can number)
 instead of shipping a level that silently differs from what the mapper saw. `--allow-drops` builds the rest
 and lists what was left out.
 
@@ -90,14 +91,21 @@ python report.py -i in -m mods/<mod_name> --intermediate intermediate [--json re
 
 MapEditor saves every child of every custom prefab (origin `CustomChild`), edited or not, because its
 `IsUserModified` is true for all of them. They are **not** lost content: the parent prefab's blueprint
-instantiates them, which is why the build emits nothing for them. What the build cannot do is move or edit
-one child of one instance, so the generator checks that each child sits where its prefab puts it (its
-local transform is the same in every instance of that prefab) and refuses the save otherwise. A child whose
-parent was deleted (an orphan) is left out, as MapEditor itself does.
+instantiates them, which is why the build emits nothing for them. A child whose parent was deleted (an orphan)
+or whose prefab was deleted or disabled is left out, as in MapEditor itself.
+
+A child that was moved, disabled or deleted differs from the shared blueprint. MapEditor saves such a prefab with
+a blueprint of its own (an `ebx` entry, see below) in which the ReferenceObjectData of that child has the new
+place or is excluded. Its `$parts` says which ReferenceObjectData is which child. Only that instance changes. The
+generator compares every changed child with its ReferenceObjectData and refuses the save when the change is not in
+there: a save from an older MapEditor, or a prefab that also has a blueprint-wide edit, which its own blueprint
+does not have. For saves that don't say what was changed it checks that each child sits where its prefab puts it
+(its local transform is the same in every instance of that prefab).
 
 A child whose fields or variation were changed is an object of its own in the save, which names the child it
-came from. That one is excluded in the prefab, and the same child of the other placed instances is built on its
-own. Instances of that prefab that the level itself places are not in the save and lose the child, see below.
+came from. That one is excluded in its prefab's own blueprint too. In a save without one it is excluded in the
+shared prefab, and the same child of the other placed instances is built on its own. Instances of that prefab
+that the level itself places are not in the save and lose the child then, see below.
 
 ### Children of level prefabs
 

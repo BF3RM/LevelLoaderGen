@@ -76,20 +76,19 @@ def check_save(save, intermediate, mod_dir):
 			if len(problems) < 50:
 				problems.append('%s %s: %s' % (category, guid, why))
 
-	_, _, moved_children = sm.child_consistency(data, by_guid)
-	moved_children = set(moved_children)
-	restored = sm.restored_children(data, by_guid)
+	def built_instances(object_guid):
+		if object_guid + '.json' not in override_files:
+			return None
+		with open(os.path.join(override_dir, object_guid + '.json'), 'r', encoding='utf-8') as f:
+			return {k.lower(): v for k, v in json.load(f)['Instances'].items()}
 
-	for obj in data:
-		category = sm.classify(obj, by_guid)
+	parts = sm.part_references(save, built_instances)
+	categories = sm.categorize(data, by_guid, parts)
+
+	for obj, category in zip(data, categories):
 		guid = sm.guid_key(obj.get('guid'))
 		original = sm.original_ref(obj)
 		original_key = (sm.guid_key(original.get('partitionGuid')), sm.guid_key(original.get('instanceGuid')))
-
-		if category == sm.CUSTOM_CHILD and guid in moved_children:
-			category = sm.CUSTOM_CHILD_EDITED
-		elif category == sm.CUSTOM_CHILD and guid in restored:
-			category = sm.CUSTOM_CHILD_RESTORED
 
 		if category in sm.EMITS_ROD:
 			rod = rods.get(guid)
@@ -109,13 +108,13 @@ def check_save(save, intermediate, mod_dir):
 				why = 'transform differs'
 			if why is None and obj.get('variation') not in (None, 0) and not rod.get('ObjectVariation'):
 				why = 'variation %s lost' % obj['variation']
-			if why is None and sm.excludes_original(obj, category) and original_key not in excluded:
+			if why is None and sm.excludes_original(obj, category, by_guid, parts) and original_key not in excluded:
 				why = 'original not excluded'
 			count(category, why is None, guid, why)
 		elif category in sm.EXCLUDES_ORIGINAL:
 			ok = original_key in excluded and guid not in rods
 			count(category, ok, guid, None if ok else 'original not excluded')
-		elif category == sm.CUSTOM_CHILD:
+		elif category in (sm.CUSTOM_CHILD, sm.CUSTOM_CHILD_CHANGED, sm.CUSTOM_CHILD_REMOVED):
 			parent = sm.parent_guid(obj)
 			# Through any chain of children up to the custom object whose ROD carries the prefab.
 			seen = set()
@@ -123,7 +122,7 @@ def check_save(save, intermediate, mod_dir):
 				seen.add(parent)
 				parent = sm.parent_guid(by_guid[parent])
 			why = None if parent in rods and guid not in rods else 'parent %s not built' % parent
-			if why is None and sm.lost_to_exclusion(obj, by_guid, excluded):
+			if why is None and category == sm.CUSTOM_CHILD and guid not in parts and sm.lost_to_exclusion(obj, by_guid, excluded):
 				# its prefab carries it through a ReferenceObjectData the level loader excludes
 				why = 'its prefab child ReferenceObjectData is excluded'
 			count(category, why is None, guid, why)
@@ -204,6 +203,9 @@ def markdown(results):
 		sm.CUSTOM_CHILD_RESTORED: 'a custom instance\'s child whose ReferenceObjectData in that same prefab is excluded for '
 								  'another instance (a moved or deleted level prefab child): its own ReferenceObjectData '
 								  'at its transform',
+		sm.CUSTOM_CHILD_CHANGED: 'its place is in the blueprint its prefab got for itself',
+		sm.CUSTOM_CHILD_REMOVED: 'excluded in the blueprint its prefab got for itself',
+		sm.CUSTOM_CHILD_GONE: 'not built: ' + sm.INTENTIONALLY_ABSENT[sm.CUSTOM_CHILD_GONE],
 		sm.CUSTOM_CHILD_ORPHAN: 'not built: ' + sm.INTENTIONALLY_ABSENT[sm.CUSTOM_CHILD_ORPHAN],
 		sm.CUSTOM_REMOVED: 'not built: ' + sm.INTENTIONALLY_ABSENT[sm.CUSTOM_REMOVED],
 		'ebx-override': 'its override partition is in the level bundle and its ReferenceObjectData is built',
