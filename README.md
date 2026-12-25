@@ -58,6 +58,20 @@ in this build, so copying it over an install that holds more levels makes the se
 
 `generate.py -o <dir>` builds straight into `<dir>/<mod_name>`, with the same merge.
 
+## The map loads, but the objects are not there
+
+A build holds where the objects stand, not the objects themselves. Their blueprints stay in the bundles of
+the map they come from, and the level loader does not load those. An object from another map, or from a part
+of a campaign map that the level does not load, is left out by the game without an error.
+
+After each load of a custom level the level loader counts these objects and prints a warning, also with the
+logger off:
+
+> WARNING: 12 of 340 objects of CustomLevels/MP_001/ConquestLarge0 are not in the map
+
+To fix it, load the bundles the objects come from, on the server and the client, the same way as while the
+map was made in MapEditor. [RMBundleLoader](https://github.com/BF3RM/RMBundleLoader) shows how.
+
 ## What a build contains, and the report
 
 Every object category a save can hold, and what the build does with it:
@@ -178,6 +192,7 @@ tests/reproducible.sh [input dir] [rime path]
 ```bash
 python -m unittest discover -s tests       # offline: classification, overrides, guids, toc tag
 lua5.4 tests/test_terrain.lua              # the terrain runtime against stubs
+lua5.4 tests/test_missing_content.lua      # the missing blueprint warning against stubs
 tests/reproducible.sh                      # two builds, byte-identical (needs Rime)
 ```
 
