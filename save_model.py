@@ -196,22 +196,27 @@ def child_consistency(data, by_guid, tolerance=0.02):
 	return comparable, len(groups), inconsistent
 
 
+def excludes_original(obj, category) -> bool:
+	"""Whether the ReferenceObjectData an object came from must go. A changed object (EBX fields, variation) is
+	saved as Custom but still names the one it replaced: in the level, or in the prefab it is a child of."""
+	return category in EXCLUDES_ORIGINAL or (obj.get('origin') == ORIGIN_CUSTOM and bool(original_ref(obj)))
+
+
 def excluded_refs(data, by_guid) -> set:
-	"""(partition, instance) of every prefab child ReferenceObjectData a level prefab edit excludes."""
+	"""(partition, instance) of every ReferenceObjectData the save's edits exclude."""
 	out = set()
 	for obj in data:
-		if classify(obj, by_guid) in (PREFAB_CHILD_MOVED, PREFAB_CHILD_DELETED):
-			ref = original_ref(obj)
-			if ref:
-				out.add((guid_key(ref['partitionGuid']), guid_key(ref['instanceGuid'])))
+		ref = original_ref(obj)
+		if ref and excludes_original(obj, classify(obj, by_guid)):
+			out.add((guid_key(ref['partitionGuid']), guid_key(ref['instanceGuid'])))
 	return out
 
 
 def lost_to_exclusion(obj, by_guid, excluded) -> bool:
 	"""A custom child the engine no longer builds because its ReferenceObjectData is excluded.
 
-	Moving or deleting a child of one of the level's prefabs excludes that child's ReferenceObjectData in
-	the prefab's partition, i.e. in EVERY instance of that blueprint, custom ones included. Only an
+	Moving or deleting a child of one of the level's prefabs, or changing a child of any prefab, excludes that
+	child's ReferenceObjectData in the prefab's partition, i.e. in EVERY instance of that blueprint, custom ones included. Only an
 	instance of that very blueprint loses it: a different prefab (RealityMod's MEC_House_Medium_04_Prefab
 	next to the level's ..._nongroupable_autogen) carries ReferenceObjectData with the SAME instance guids
 	in its own partition, which nothing excludes, and MapEditor still records the level partition as the
@@ -225,7 +230,7 @@ def lost_to_exclusion(obj, by_guid, excluded) -> bool:
 
 
 def restored_children(data, by_guid) -> set:
-	"""Custom children lost to a level prefab edit (lost_to_exclusion), by guid key: the save holds where each
+	"""Custom children lost to an edit of the same child elsewhere (lost_to_exclusion), by guid key: the save holds where each
 	one is, so it is emitted as its own ReferenceObjectData instead (custom-child-restored)."""
 	excluded = excluded_refs(data, by_guid)
 	if not excluded:

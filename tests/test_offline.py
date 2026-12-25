@@ -130,6 +130,19 @@ class Process(unittest.TestCase):
         self.assertIn(g + '0a', ebx['Instances'])
         self.assertIn(g + '0b', ebx['Instances'])
 
+    def test_other_instances_of_a_changed_prefab_child_are_restored(self):
+        # changing a child of a placed prefab (EBX fields, variation) makes it an object of its own that names
+        # the ReferenceObjectData it came from. That one is excluded in every instance of the prefab, so the
+        # same child of the other instance must be built on its own, or it is gone without a word.
+        save = load('MP_001_Synthetic.json')
+        g = 'f1c70000-0000-0000-0000-0000000000'
+        changed = next(o for o in save['data'] if o['guid'].endswith('0A'))
+        changed['origin'] = save_model.ORIGIN_CUSTOM
+        ebx, excluded = self.bake(save)
+        self.assertIn(changed['originalRef']['instanceGuid'], excluded[changed['originalRef']['partitionGuid']])
+        self.assertIn(g + '0a', ebx['Instances'])
+        self.assertIn(g + '0b', ebx['Instances'])
+
     def test_child_of_another_prefab_with_the_same_guids_is_not_restored(self):
         # a different prefab (another partition) carrying ReferenceObjectData with the same instance guids is
         # not excluded: its child is still built by it, and restoring it would build it twice
