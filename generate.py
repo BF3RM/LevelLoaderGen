@@ -1,5 +1,6 @@
 import argparse
 import os
+import sys
 
 import ebx_json
 import bundles
@@ -47,5 +48,8 @@ if __name__ == "__main__":
 		mod_generator.generate_mod(mod_name, mod_version, superbundle_names, out_dir)
 
 		print("You can find your generated mod here {}".format(out_dir))
+	except bundles.BuildError as error:
+		print('The mod was NOT built. {}'.format(error))
+		sys.exit(1)
 	except KeyboardInterrupt:
 		print('User has exited the program')

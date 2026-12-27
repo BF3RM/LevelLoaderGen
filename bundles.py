@@ -1,5 +1,6 @@
 import os
 import subprocess
+import time
 
 WIN32_PREFIX = 'Win32'
 BUNDLE_PREFIX = 'CustomLevels'
@@ -7,6 +8,18 @@ FROSTBITE_VER = 'Frostbite2_0'
 INTERMEDIATE_FOLDER_NAME = 'intermediate'
 EBX_JSON_FOLDER_NAME = 'ebx_json'
 SB_OUTPUT_FOLDER_NAME = 'sb'
+
+
+class BuildError(Exception):
+	pass
+
+
+def was_built(output_path: str, sb_name: str, started: float):
+	# 2 seconds of slack for file systems with coarse timestamps
+	return all(
+		os.path.isfile(path) and os.path.getsize(path) > 0 and os.path.getmtime(path) >= started - 2
+		for path in (os.path.join(output_path, sb_name + ext) for ext in ('.sb', '.toc')))
+
 
 def generate_bundles(rime_path: str, out_dir: str):
 	input_path = os.path.join(
@@ -57,6 +70,14 @@ def generate_bundles(rime_path: str, out_dir: str):
 	print('Attempting to compile with Rime...')
 
 	# execute commands with rime
-	subprocess.run([os.path.join(rime_path, 'RimeREPL.exe'), commands_path], cwd=rime_path)
+	started = time.time()
+	result = subprocess.run([os.path.join(rime_path, 'RimeREPL.exe'), commands_path], cwd=rime_path)
+	if result.returncode != 0:
+		raise BuildError('Rime stopped with exit code {}'.format(result.returncode))
+
+	# Rime can fail on a level and still exit with 0, so look for the files it should have written just now
+	missing = [name for name in super_bundle_names if not was_built(output_path, name, started)]
+	if missing:
+		raise BuildError('Rime did not build: ' + ', '.join(missing))
 
 	return super_bundle_names
