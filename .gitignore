@@ -10,3 +10,6 @@ intermediate
 **/.vu/*
 
 mods/**/*
+build/
+dist/
+*.egg-info/
