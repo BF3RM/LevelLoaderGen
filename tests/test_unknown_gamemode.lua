@@ -23,6 +23,12 @@ Events = { Subscribe = function(_, p_Name, p_Function) m_Handlers[p_Name] = p_Fu
 function require(p_Path)
 	if p_Path == "__shared/Config" then return { LOGGER_ENABLED = false, LOADING_TIMEOUT = 1 } end
 	if p_Path == "__shared/Levels/BundlesMap.lua" then return m_Map end
+	-- the loader's own modules (terrain edits, missing content) do nothing here
+	if not p_Path:find("^__shared/Levels/") then
+		return setmetatable({}, { __index = function() return function() end end })
+	end
+	-- the terrain file is asked for separately and most levels have none
+	if p_Path:find("_Terrain$") then error("no such file") end
 	m_Asked[#m_Asked + 1] = p_Path
 	return {}
 end
