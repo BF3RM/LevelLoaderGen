@@ -2,6 +2,8 @@
 ---@field LOGGER_ENABLED boolean
 ---@field CLIENT_TIMEOUT number
 Config = require "__shared/Config"
+local Terrain = require "__shared/Terrain"
+local MissingContent = require "__shared/MissingContent"
 
 BUNDLE_PREFIX = 'CustomLevels'
 
@@ -42,6 +44,27 @@ local function GetBundlePath(p_Path)
 		return s_BundlesMap[p_Path]
 	end
 
+	-- A mode that is not in the list, for example one that was added to the game mod after this build. If the level has only
+	-- one bundle, that is the right one. Without this the level waits forever for a bundle that doesn't exist.
+	local s_LevelPrefix = p_Path:match('^[^/]*/')
+	local s_OnlyBundle = nil
+
+	for l_Path, l_Bundle in pairs(s_LevelPrefix and s_BundlesMap or {}) do
+		if l_Path:sub(1, #s_LevelPrefix) == s_LevelPrefix then
+			if s_OnlyBundle and s_OnlyBundle ~= l_Bundle then
+				print('Gamemode ' .. p_Path .. ' is not in the bundle map file, and the level has more than one bundle', true)
+				return p_Path
+			end
+
+			s_OnlyBundle = l_Bundle
+		end
+	end
+
+	if s_OnlyBundle then
+		print('Gamemode ' .. p_Path .. ' is not in the bundle map file, using ' .. s_OnlyBundle, true)
+		return s_OnlyBundle
+	end
+
 	return p_Path
 end
 
@@ -78,6 +101,30 @@ local function GetLevelRODMap(p_LevelName, p_GameModeName)
 	return s_LevelRODMap
 end
 
+---Terrain strokes for the level and gamemode, or nil when the save had none
+---@param p_LevelName string
+---@param p_GameModeName string
+---@return table|nil
+local function GetLevelTerrainStrokes(p_LevelName, p_GameModeName)
+	p_LevelName = p_LevelName:gsub(".*/", "")
+
+	local s_FileName = GetBundlePath(p_LevelName .. '/' .. p_GameModeName):gsub('/', '_')
+	local s_Ok, s_Json = pcall(require, '__shared/Levels/' .. p_LevelName .. '/' .. s_FileName .. '_Terrain')
+
+	if not s_Ok or not s_Json then
+		return nil
+	end
+
+	local s_Strokes = json.decode(s_Json)
+
+	if type(s_Strokes) ~= 'table' then
+		print('Could not decode the terrain strokes of ' .. s_FileName, true)
+		return nil
+	end
+
+	return s_Strokes
+end
+
 Hooks:Install('ResourceManager:LoadBundles', 100, function(p_Hook, p_Bundles, p_Compartment)
 	print(p_Compartment)
 	print(p_Bundles[1])
@@ -90,6 +137,8 @@ Events:Subscribe('Level:LoadResources', function(p_LevelName, p_GameMode, p_IsDe
 	local s_SuperBundleName = string.gsub(p_LevelName, 'Levels', BUNDLE_PREFIX)
 	print("MountSuperBundle: " .. s_SuperBundleName)
 	ResourceManager:MountSuperBundle(s_SuperBundleName)
+
+	Terrain.OnLoadResources(GetLevelTerrainStrokes(p_LevelName, p_GameMode), p_LevelName .. ' ' .. p_GameMode)
 
 	m_LevelRODMap = GetLevelRODMap(p_LevelName, p_GameMode)
 
@@ -203,8 +252,23 @@ Events:Subscribe('Partition:Loaded', function(p_Partition)
 	end
 end)
 
+-- Everything is loaded now, so what is still missing stays missing
+Events:Subscribe('Level:Loaded', function(p_LevelName, p_GameMode)
+	if m_LevelRODMap == nil then return end
+
+	local s_Path = GetBundlePath(p_LevelName:gsub(".*/", "") .. '/' .. p_GameMode)
+	local s_Warning = MissingContent.Check(BUNDLE_PREFIX .. '/' .. s_Path)
+
+	if s_Warning then
+		print(s_Warning, true)
+	end
+end)
+
 -- Remove all DataContainer references and reset vars
 Events:Subscribe('Level:Destroy', function()
+	-- Forget this level's terrain edit ids; no engine call during the destroy (see Terrain.lua).
+	Terrain.OnLevelDestroy()
+
 	-- TODO: remove all custom objects from level registry and leveldata if next round is
 	-- the same map but a different save, once that is implemented. If it's a different map
 	-- there is no need to clear anything, as the leveldata will be unloaded and a new one loaded
