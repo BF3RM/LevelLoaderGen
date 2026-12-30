@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# LevelLoaderProbe's live check (vu-devenv devenv contract, docs/mod-devenv.md). llprobe_check.py does the work.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck disable=SC2086 # DEVENV_CHECK_ARGS is an argument list on purpose
+exec python3 "$HERE/llprobe_check.py" ${DEVENV_CHECK_ARGS:-} "$@"

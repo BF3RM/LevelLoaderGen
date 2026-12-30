@@ -1,0 +1,4 @@
+# The Rime the level partitions are compiled with. Bump deliberately: a different Rime is a
+# different build, and CI's reproducibility check compares two builds made with THIS one.
+repository = https://github.com/ModdersLink/Rime.git
+commit = 5c2254b5080c098af2d6c727ecf33eef52d8fef1
