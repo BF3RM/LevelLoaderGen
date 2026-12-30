@@ -1,0 +1,3 @@
+#!/usr/bin/env sh
+# Linux/macOS counterpart of levelloader-gen.bat
+exec python3 "$(dirname "$0")/../generate.py" "$@"

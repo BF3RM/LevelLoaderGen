@@ -1,0 +1,9 @@
+{
+	"Name": "LevelLoaderProbe",
+	"Authors": ["LevelLoaderGen tests"],
+	"Description": "Test-only: checks that a generated level instantiates what its save asked for. Never ship it.",
+	"URL": "https://github.com/BF3RM/LevelLoaderGen",
+	"Version": "1.0.0",
+	"HasWebUI": false,
+	"HasVeniceEXT": true
+}
