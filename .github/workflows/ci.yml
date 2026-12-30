@@ -50,6 +50,7 @@ jobs:
           cd build && python ../generate.py -i in -o mods --rimepath ../rime ci-levelloader 0.0.0-ci
 
       - name: Drop report (fails on any drop)
+        shell: bash   # turns on pipefail; without it the step passes whatever report.py says
         run: |
           cd build
           python ../report.py -i in -m mods/ci-levelloader --intermediate intermediate | tee report.md

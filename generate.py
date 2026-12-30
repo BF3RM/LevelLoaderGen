@@ -22,8 +22,9 @@ if __name__ == "__main__":
 							help="Rime build folder (holding RimeREPL.dll) or a folder holding RimeREPL.exe. "
 								 "Default ./rime; `python rime.py build` creates it from the pinned source")
 		parser.add_argument("--allow-drops", action="store_true",
-							help="Bake what can be baked when a save holds objects the level cannot contain, "
-								 "instead of failing. The objects are listed; they will be missing in game")
+							help="Bake what can be baked when a save holds objects or records the level cannot "
+								 "contain, or is of a newer save version, instead of failing. They are listed, "
+								 "and will be missing in game")
 
 		# get it
 		args = parser.parse_args()

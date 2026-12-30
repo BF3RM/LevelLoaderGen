@@ -7,7 +7,8 @@ lists and terrain data the mod ships) and checks every save object against them.
 the generator what it did: it classifies each object itself (save_model.py) and looks for the
 result in the files, so a generator that drops something cannot also hide it.
 
-Exit status 1 when anything is missing that should be there. Run it against any build -- including
+Exit status 1 when anything is missing that should be there, including records of kinds the generator does not
+build, or when a save's version is newer than any this repository knows. Run it against any build -- including
 one made by an older generator, which is how the before/after numbers in the README were made.
 """
 import argparse
@@ -144,7 +145,7 @@ def check_save(save, intermediate, mod_dir):
 			ok = ('bp_' + primary + '.json') in override_files
 			count('ebx-blueprint-wide', ok, primary, None if ok else 'blueprint partition missing')
 
-	strokes = save.get('terrainEdits') or []
+	strokes = [s for s in save.get('terrainEdits') or [] if sm.is_built_stroke(s)]
 	if strokes:
 		shipped = _lua_json(os.path.join(mod_dir, LUA_LEVELS, map_name, '%s_%s_Terrain.lua' % (map_name, mode))) or []
 		shipped_dabs = {s.get('dabs') for s in shipped}
@@ -152,7 +153,12 @@ def check_save(save, intermediate, mod_dir):
 			ok = stroke.get('dabs') in shipped_dabs
 			count('terrain-stroke', ok, stroke.get('id'), None if ok else 'stroke not shipped')
 
-	return {'map': map_name, 'mode': mode, 'level_built': level is not None, 'rows': rows, 'problems': problems}
+	unbuilt = sm.unbuilt_records(save)
+	for kind, names in unbuilt.items():
+		rows[kind] = {'save': len(names), 'built': 0, 'dropped': len(names)}
+
+	return {'map': map_name, 'mode': mode, 'level_built': level is not None, 'rows': rows, 'problems': problems,
+			'unbuilt': unbuilt, 'version_problem': sm.save_version_problem(save)}
 
 
 def run(in_dir, mod_dir, intermediate):
@@ -213,6 +219,15 @@ def markdown(results):
 	for c in categories:
 		if c in explain:
 			lines.append('- `%s`: %s' % (c, explain[c]))
+		elif any(c in r['unbuilt'] for r in results):
+			lines.append('- `%s`: the generator does not build these' % c)
+
+	for r in results:
+		if not r['unbuilt'] and not r['version_problem']:
+			continue
+		lines += ['', '**%s** holds what this build does not:' % r['file'], '', '```']
+		lines += ([r['version_problem']] if r['version_problem'] else []) + sm.describe_unbuilt(r['unbuilt'])
+		lines.append('```')
 	return '\n'.join(lines)
 
 
@@ -239,8 +254,11 @@ def main():
 
 	if unbuilt:
 		print('NOT BUILT: %s' % ', '.join(unbuilt), file=sys.stderr)
+	unknown_version = [r for r in results if r['version_problem']]
+	for r in unknown_version:
+		print('  %s: %s' % (r['file'], r['version_problem']), file=sys.stderr)
 	print('\n%d object(s) dropped' % dropped)
-	sys.exit(1 if dropped or unbuilt else 0)
+	sys.exit(1 if dropped or unbuilt or unknown_version else 0)
 
 
 if __name__ == '__main__':

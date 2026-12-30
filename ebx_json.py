@@ -115,6 +115,28 @@ def build_override_partitions(json_save, map_name, allow_drops=False):
 	return overrides, blueprint_wide
 
 
+def refuse_unbuilt(json_save, filename, allow_drops=False):
+	"""Stop on a save that holds something this generator does not build, instead of baking it without a word."""
+	lines = []
+
+	version_problem = save_model.save_version_problem(json_save)
+	if version_problem:
+		lines.append(version_problem)
+
+	unbuilt = save_model.unbuilt_records(json_save)
+	if unbuilt:
+		lines.append('%d record(s) this generator does not build:' % sum(len(names) for names in unbuilt.values()))
+		lines += ['  ' + line for line in save_model.describe_unbuilt(unbuilt)]
+
+	if not lines:
+		return
+
+	message = '%s: %s' % (filename, '\n'.join(lines))
+	if not allow_drops:
+		raise UnrepresentableObjects(message + '\n(--allow-drops builds the level anyway, without them)')
+	print('  ! ' + message)
+
+
 def level_guid(bundle_name: str, role: str) -> str:
 	return str(uuid.uuid5(LEVEL_PARTITION_NS, bundle_name.lower() + ':' + role))
 
@@ -514,6 +536,8 @@ def generate_ebx_json(in_dir: str, out_dir: str, allow_drops: bool = False):
 
 		print('Processing file ' + filename)
 
+		refuse_unbuilt(json_save, filename, allow_drops)
+
 		map_name = json_save['header']['mapName']
 		gamemode_name = json_save['header']['gameModeName']
 
@@ -564,10 +588,11 @@ def generate_ebx_json(in_dir: str, out_dir: str, allow_drops: bool = False):
 		save_blueprint_wide_partitions(blueprint_wide, map_name, gamemode_name)
 
 		save_lua_vanilla_modifications(vanilla_rods, map_name, gamemode_name, out_dir)
-		save_lua_terrain_edits(json_save.get('terrainEdits'), map_name, gamemode_name, out_dir)
+		# Only strokes the runtime can apply: it would raise or lower the ground where the mapper painted it.
+		strokes = [s for s in json_save.get('terrainEdits') or [] if save_model.is_built_stroke(s)]
+		save_lua_terrain_edits(strokes, map_name, gamemode_name, out_dir)
 
-		strokes = len(json_save.get('terrainEdits') or [])
 		if strokes:
-			print('Shipping %d terrain stroke(s)' % strokes)
+			print('Shipping %d terrain stroke(s)' % len(strokes))
 
 	save_bundles_lua_map(bundles_lua_map, out_dir)

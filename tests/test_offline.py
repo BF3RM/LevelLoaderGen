@@ -1,7 +1,10 @@
 """Offline tests: no Rime, no game. python -m unittest discover -s tests"""
+import contextlib
 import copy
+import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -13,6 +16,7 @@ sys.path.insert(0, ROOT)
 
 import ebx_json  # noqa: E402
 import ebx_to_rime  # noqa: E402
+import report  # noqa: E402
 import save_model  # noqa: E402
 import toc  # noqa: E402
 
@@ -170,6 +174,134 @@ class Process(unittest.TestCase):
             save['data'].append(o)
         with self.assertRaises(ebx_json.UnrepresentableObjects):
             self.bake(save)
+
+
+def new_format_save():
+    """A save version 0.3.0 with one of each record the generator does not build."""
+    save = load('XP1_001_Synthetic.json')
+    save['header']['saveVersion'] = '0.3.0'
+    obj = save['data'][0]
+    obj['overrides'] = {'set:object.excluded': {'op': 'set', 'path': ['object', 'excluded'], 'type': 'Boolean',
+                                                'value': True}}
+    save['gameplayEdits'] = [{'kind': 'set', 'label': 'Synthetic/Rifle', 'path': ['damage'], 'value': 5}]
+    save['blueprintRecords'] = [{'op': 'set', 'path': ['object', 'mass'], 'value': 5,
+                                 'target': {'partitionGuid': obj['blueprintCtrRef']['partitionGuid'].lower()}}]
+    save['dependencies'] = [{'id': 'F1C70000-00DD-0000-0000-000000000001', 'name': 'Synthetic/OtherLevel/Crate'}]
+    return save
+
+
+class UnbuiltRecords(unittest.TestCase):
+    def generate(self, save, *flags):
+        """generate.py's own path up to Rime, in a scratch directory: (error or None, what it printed, level)."""
+        cwd = os.getcwd()
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, 'in', 'map_saves'))
+            with open(os.path.join(d, 'in', 'map_saves', 'Save.json'), 'w') as f:
+                json.dump(save, f)
+            out, error, result = io.StringIO(), None, None
+            os.chdir(d)
+            try:
+                with contextlib.redirect_stdout(out):
+                    try:
+                        ebx_json.generate_ebx_json('in', 'mod', *flags)
+                    except ebx_json.UnrepresentableObjects as e:
+                        error = str(e)
+                if error is None:
+                    result = report.run('in', 'mod', 'intermediate')
+            finally:
+                os.chdir(cwd)
+        return error, out.getvalue(), result
+
+    def test_new_format_save_is_refused_by_name(self):
+        error, _, _ = self.generate(new_format_save())
+        self.assertIsNotNone(error)
+        for text in ('Save.json: 4 record(s)', '1 object-field-edit:', 'object.excluded', '1 gameplay-edit:',
+                     'Synthetic/Rifle damage', '1 shared-blueprint-edit:', '1 dependency:',
+                     'Synthetic/OtherLevel/Crate', '--allow-drops'):
+            self.assertIn(text, error)
+        obj = new_format_save()['data'][0]
+        self.assertIn('%s (%s)' % (obj['name'], obj['guid']), error)
+        self.assertIn(obj['blueprintCtrRef']['name'] + ' object.mass', error)   # named by the blueprint it changes
+
+    def test_allow_drops_builds_and_the_report_counts_them(self):
+        error, printed, result = self.generate(new_format_save(), True)
+        self.assertIsNone(error)
+        self.assertIn('4 record(s) this generator does not build', printed)
+        rows = result[0]['rows']
+        self.assertEqual(rows['custom']['dropped'], 0)
+        dropped = {kind: row['dropped'] for kind, row in rows.items() if row['dropped']}
+        self.assertEqual(dropped, {'object-field-edit': 1, 'gameplay-edit': 1, 'shared-blueprint-edit': 1,
+                                   'dependency': 1})
+        self.assertIn('Synthetic/OtherLevel/Crate', report.markdown(result))
+
+    def test_unknown_section_is_refused(self):
+        save = load('XP1_001_Synthetic.json')
+        save['futureThings'] = [{'name': 'One'}, {'name': 'Two'}]
+        error, _, _ = self.generate(save)
+        self.assertIn("2 unknown section 'futureThings':", error or '')
+        save['futureThings'] = {}   # Lua writes an empty list like this
+        self.assertIsNone(self.generate(save)[0])
+
+    def test_newer_save_version_is_refused(self):
+        save = load('XP1_001_Synthetic.json')
+        for version in ('0.3.1', '0.10.0', '1.0', 'next'):
+            save['header']['saveVersion'] = version
+            error, _, _ = self.generate(save)
+            self.assertIn(version, error or '')
+            self.assertIn(save_model.NEWEST_KNOWN_SAVE_VERSION, error)
+        error, printed, result = self.generate(save, True)
+        self.assertIsNone(error)
+        self.assertIn('save version', printed)
+        self.assertTrue(result[0]['version_problem'])
+
+    def test_known_versions_without_unbuilt_records_build(self):
+        save = load('MP_001_Synthetic.json')   # its override has an ebx partition, so it is built
+        for version in (None, '0.1.1', '0.1.3', '0.2.0', '0.3.0'):
+            save['header']['saveVersion'] = version
+            error, _, result = self.generate(save)
+            self.assertIsNone(error)
+            self.assertEqual(sum(row['dropped'] for row in result[0]['rows'].values()), 0)
+
+    def test_sections_carried_by_ebx_are_refused_only_without_it(self):
+        save = load('MP_001_Synthetic.json')
+        lamp = next(o for o in save['data'] if o['guid'].endswith('04'))
+        save['blueprintLayer'] = [{'blueprintGuid': lamp['blueprintCtrRef']['instanceGuid'], 'name': 'Synthetic/Layer'}]
+        save['assets'] = [{'name': 'Tower', 'recipe': {}}]
+        save['ebx'].append(dict(save['ebx'][0], objectGuid='', name='MapEditorAssets/Tower'))
+        self.assertEqual(save_model.unbuilt_records(save), {})
+        del save['ebx'], lamp['overrides']
+        self.assertEqual(save_model.unbuilt_records(save), {'shared-blueprint-edit': ['Synthetic/Layer'],
+                                                            'asset': ['Tower']})
+
+    def test_terrain_strokes_that_are_not_heights_are_not_shipped_as_heights(self):
+        save = load('MP_001_Synthetic.json')
+        heights = [s['id'] for s in save['terrainEdits']]
+        save['terrainEdits'] += [{'id': 'p1', 'op': 'paint', 'layer': 2, 'dabs': '10,10,8,1'},
+                                 {'id': 'h1', 'op': 'heightmap', 'source': 'ab.r16', 'dabs': ''},
+                                 {'id': 'f1', 'op': 'flatten', 'dabs': '10,10,8,1;10,10,8,1,52.5'}]
+        error, _, _ = self.generate(save)
+        self.assertIn('3 terrain-stroke-not-height:', error or '')
+        self.assertIn('paint stroke p1', error)
+        error, _, result = self.generate(save, True)
+        self.assertIsNone(error)
+        self.assertEqual(result[0]['rows']['terrain-stroke'], {'save': len(heights), 'built': len(heights), 'dropped': 0})
+        self.assertEqual(result[0]['rows']['terrain-stroke-not-height']['dropped'], 3)
+
+    def test_report_exits_nonzero(self):
+        # the command RMLevelLoaderGen's build runs, on a build made with --allow-drops
+        newer = load('XP1_001_Synthetic.json')
+        newer['header']['saveVersion'] = '9.0.0'
+        for save, code in ((load('XP1_001_Synthetic.json'), 0), (new_format_save(), 1), (newer, 1)):
+            with tempfile.TemporaryDirectory() as d:
+                os.makedirs(os.path.join(d, 'in', 'map_saves'))
+                with open(os.path.join(d, 'in', 'map_saves', 'Save.json'), 'w') as f:
+                    json.dump(save, f)
+                subprocess.run([sys.executable, '-c', 'import sys; sys.path.insert(0, sys.argv[1]); import ebx_json; '
+                                'ebx_json.generate_ebx_json("in", "mod", True)', ROOT],
+                               cwd=d, check=True, capture_output=True)
+                run = subprocess.run([sys.executable, os.path.join(ROOT, 'report.py'), '-i', 'in', '-m', 'mod'],
+                                     cwd=d, capture_output=True, text=True)
+                self.assertEqual(run.returncode, code, run.stdout + run.stderr)
 
 
 class Toc(unittest.TestCase):

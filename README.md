@@ -79,6 +79,22 @@ moved or edited away from its prefab, an unknown variation, more objects than `I
 instead of shipping a level that silently differs from what the mapper saw. `--allow-drops` builds the rest
 and lists what was left out.
 
+The same goes for everything else a save can hold. These are named with their counts, refused by the
+generator and counted as dropped by the report:
+
+- an object's field edit (`overrides`) without a cloned blueprint in the save's `ebx` section, which is how
+  MapEditor's save version 0.3.0 stores them;
+- the sections `gameplayEdits`, `blueprintRecords`, `dependencies`, `levelConnections`, `vehicleParts`,
+  `shaders`, `weaponModels`, `weaponMotions`, `map` and `projectObjects`, and any section the generator has
+  never heard of;
+- entries of `blueprintLayer` and `assets` whose built blueprint is missing from the `ebx` section;
+- terrain strokes that are not height edits (paint, color, material, heightmap), and flatten strokes with a
+  target height, which the runtime cannot read.
+
+A save whose version is newer than `NEWEST_KNOWN_SAVE_VERSION` in `save_model.py` is refused too. When
+MapEditor's save format moves on, list its new sections there and raise that version. `--allow-drops` builds
+these saves as well, but the report still fails on them.
+
 `report.py` checks a build against its saves independently of the generator and prints a table per map and
 category, exiting non-zero on any drop:
 
