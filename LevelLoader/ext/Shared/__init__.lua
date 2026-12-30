@@ -42,6 +42,27 @@ local function GetBundlePath(p_Path)
 		return s_BundlesMap[p_Path]
 	end
 
+	-- A mode that is not in the list, for example one that was added to the game mod after this build. If the level has only
+	-- one bundle, that is the right one. Without this the level waits forever for a bundle that doesn't exist.
+	local s_LevelPrefix = p_Path:match('^[^/]*/')
+	local s_OnlyBundle = nil
+
+	for l_Path, l_Bundle in pairs(s_LevelPrefix and s_BundlesMap or {}) do
+		if l_Path:sub(1, #s_LevelPrefix) == s_LevelPrefix then
+			if s_OnlyBundle and s_OnlyBundle ~= l_Bundle then
+				print('Gamemode ' .. p_Path .. ' is not in the bundle map file, and the level has more than one bundle', true)
+				return p_Path
+			end
+
+			s_OnlyBundle = l_Bundle
+		end
+	end
+
+	if s_OnlyBundle then
+		print('Gamemode ' .. p_Path .. ' is not in the bundle map file, using ' .. s_OnlyBundle, true)
+		return s_OnlyBundle
+	end
+
 	return p_Path
 end
 
