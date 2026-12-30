@@ -68,6 +68,29 @@ def override_partition(object_guid, light, radius):
                     'Radius': {'$type': 'Float32', '$value': radius}}}]}
 
 
+def moved_parts_partition(object_guid, parts):
+    """The blueprint of its own that MapEditor saves for a placed prefab with changed children: a copy of the
+    ReferenceObjectData of each, moved or excluded. parts: [(child guid, copy, blueprint, x, excluded)]."""
+    def f(type_name, value, **extra):
+        return {'$type': type_name, '$value': value, **extra}
+
+    def vec(x, y, z):
+        return f('Vec3', {'x': f('Single', x), 'y': f('Single', y), 'z': f('Single', z)})
+
+    references = [{'$type': 'ReferenceObjectData', '$guid': copy, '$fields': {
+        'BlueprintTransform': f('LinearTransform', {
+            'right': vec(1, 0, 0), 'up': vec(0, 1, 0), 'forward': vec(0, 0, 1), 'trans': vec(x, 0, 0)}),
+        'Blueprint': f('Blueprint', {'$partitionGuid': blueprint['partitionGuid'],
+                                     '$instanceGuid': blueprint['instanceGuid']}, **{'$ref': True}),
+        'Excluded': f('Boolean', excluded)}} for _, copy, blueprint, x, excluded in parts]
+    return {'$guid': object_guid, '$name': 'CustomBlueprints/' + object_guid.lower(), '$primaryInstance': object_guid,
+            '$parts': {child_guid: copy for child_guid, copy, _, _, _ in parts},
+            '$instances': [{'$type': 'SpatialPrefabBlueprint', '$guid': object_guid, '$fields': {
+                'Name': f('CString', 'Synthetic/PartsPrefab'),
+                'Objects': f('GameObjectData', [{'$partitionGuid': ZERO, '$instanceGuid': copy} for _, copy, _, _, _ in parts],
+                             **{'$array': True, '$ref': True})}}] + references}
+
+
 def level_a():
     prefab = bp(2, 'SpatialPrefabBlueprint', 'Synthetic/Prefab')
     light_prefab = bp(3, 'SpatialPrefabBlueprint', 'Synthetic/LightPrefab')
@@ -78,6 +101,9 @@ def level_a():
                   overrides={'.objects.1.radius': {'field': 'objects', 'type': 'GameObjectData', 'value': {
                       'field': '1', 'type': 'GameObjectData', 'guid': g(4),
                       'value': {'field': 'radius', 'type': 'Float32', 'value': 12, 'oldValue': 5}}}})
+    parts_prefab = bp(4, 'SpatialPrefabBlueprint', 'Synthetic/PartsPrefab')
+    p6 = custom(6, parts_prefab, transform(80, 50, 20))
+    p7 = custom(7, parts_prefab, transform(90, 50, 20), isEnabled=False)
     data = [
         p1, p2, p3, lamp,
         custom(5, bp(1), transform(70, 50, 20), isDeleted=True),
@@ -86,6 +112,13 @@ def level_a():
         child(11, p3, bp(10), transform(40, 50, 19, yaw=True), g(1, 0xD0)),
         # an orphan: its parent is not in the save any more
         child(12, {'guid': g(99), 'blueprintCtrRef': prefab}, bp(10), transform(0, 0, 0), g(1, 0xD0)),
+        # a prefab with one child moved, one deleted and one replaced by an object of its own
+        p6,
+        dict(child(13, p6, bp(10), transform(85, 50, 20), g(1, 0xD0)), changedFields=['transform']),
+        dict(child(14, p6, bp(10), transform(82, 50, 20), g(2, 0xD0)), isDeleted=True),
+        dict(child(15, p6, bp(10), transform(83, 50, 20), g(3, 0xD0)), origin=2),
+        # a disabled prefab disables its children with it
+        p7, dict(child(16, p7, bp(10), transform(94, 50, 20), g(4, 0xD0)), isEnabled=False),
         vanilla(20, bp(20), transform(100, 50, 100), g(1, 0xE0)),
         vanilla(21, bp(21), transform(110, 50, 100), g(2, 0xE0), isDeleted=True),
         vanilla(22, bp(22), transform(120, 50, 100), g(3, 0xE0), parent_type='PrefabBlueprint',
@@ -98,7 +131,10 @@ def level_a():
                    'saveVersion': '0.1.3', 'requiredBundles': {}},
         'data': data,
         'ebx': [{'objectGuid': g(4), 'name': 'CustomBlueprints/' + g(4).lower(),
-                 'partition': override_partition(g(4), g(1, 0xF0), 12)}],
+                 'partition': override_partition(g(4), g(1, 0xF0), 12)},
+                {'objectGuid': g(6), 'name': 'CustomBlueprints/' + g(6).lower(),
+                 'partition': moved_parts_partition(g(6), [(g(13), g(2, 0xF0), bp(10), 5, False), (g(14), g(3, 0xF0), bp(10), 2, True),
+                                                           (g(15), g(4, 0xF0), bp(10), 3, True)])}],
         'terrainEdits': [{'id': 's1', 'op': 'raise', 'author': 'synthetic', 'dabs': '10,10,8,2;12,10,8,2'},
                          {'id': 's2', 'op': 'lower', 'author': 'synthetic', 'dabs': '-40.5,7.25,12,-1.5'}],
     }
