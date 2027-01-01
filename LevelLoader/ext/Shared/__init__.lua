@@ -1,3 +1,5 @@
+require "__shared/KeepLists"
+
 ---@class CustomLevelLoaderConfig
 ---@field LOGGER_ENABLED boolean
 ---@field CLIENT_TIMEOUT number
